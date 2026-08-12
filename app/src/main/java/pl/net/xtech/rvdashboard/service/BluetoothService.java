@@ -1,4 +1,4 @@
-package pl.net.xtech.pushwebview.service;
+package pl.net.xtech.rvdashboard.service;
 
 import android.app.Service;
 import android.bluetooth.BluetoothAdapter;
@@ -17,8 +17,8 @@ import java.io.OutputStream;
 import java.util.HashSet;
 import java.util.UUID;
 
-import pl.net.xtech.pushwebview.handler.ByteDataHandler;
-import pl.net.xtech.pushwebview.android.Utils;
+import pl.net.xtech.rvdashboard.handler.ByteDataHandler;
+import pl.net.xtech.rvdashboard.android.Utils;
 
 public class BluetoothService extends Service {
 
@@ -38,7 +38,7 @@ public class BluetoothService extends Service {
         super.onCreate();
         Log.i("BT SVC", "Starting...");
         BluetoothAdapter btAdapter = BluetoothAdapter.getDefaultAdapter();
-        btAdapter.setName("PUSHWEBVIEW");
+        btAdapter.setName("RVDASHBOARD");
         int btState = btAdapter.getState();
         if (btState != BluetoothAdapter.STATE_ON && btState != BluetoothAdapter.STATE_TURNING_ON) {
             btAdapter.enable();

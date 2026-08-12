@@ -1,4 +1,4 @@
-package pl.net.xtech.pushwebview;
+package pl.net.xtech.rvdashboard;
 
 import static android.content.Intent.FLAG_ACTIVITY_NO_ANIMATION;
 
@@ -54,17 +54,17 @@ import java.util.Map;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
-import pl.net.xtech.pushwebview.android.Utils;
-import pl.net.xtech.pushwebview.client.BluetoothClient;
-import pl.net.xtech.pushwebview.client.DataHandler;
-import pl.net.xtech.pushwebview.handler.ApiHandler;
-import pl.net.xtech.pushwebview.handler.HtmlDataHandler;
-import pl.net.xtech.pushwebview.handler.RequestInterceptor;
-import pl.net.xtech.pushwebview.receiver.PlugInControlReceiver;
-import pl.net.xtech.pushwebview.receiver.ScreenLockReceiver;
-import pl.net.xtech.pushwebview.service.HttpServerService;
-import pl.net.xtech.pushwebview.service.HttpServiceBinder;
-import pl.net.xtech.pushwebview.service.TouchDetectService;
+import pl.net.xtech.rvdashboard.android.Utils;
+import pl.net.xtech.rvdashboard.client.BluetoothClient;
+import pl.net.xtech.rvdashboard.client.DataHandler;
+import pl.net.xtech.rvdashboard.handler.ApiHandler;
+import pl.net.xtech.rvdashboard.handler.HtmlDataHandler;
+import pl.net.xtech.rvdashboard.handler.RequestInterceptor;
+import pl.net.xtech.rvdashboard.receiver.PlugInControlReceiver;
+import pl.net.xtech.rvdashboard.receiver.ScreenLockReceiver;
+import pl.net.xtech.rvdashboard.service.HttpServerService;
+import pl.net.xtech.rvdashboard.service.HttpServiceBinder;
+import pl.net.xtech.rvdashboard.service.TouchDetectService;
 
 public class MainActivity extends Activity {
 
@@ -563,7 +563,7 @@ public class MainActivity extends Activity {
 //        String listenAddr = "&#x25CF&nbsp;";//getNetworkInfo();
 //        mWebView.loadUrl("javascript:var e=document.getElementById('wifi-info');if(e){e.innerHTML='"+listenAddr+"';}");
         if (documentLoaded) {
-            loadUrl("javascript:updateWifiInfo?.('" + listenAddr + "')");
+            loadUrl("javascript:updateWifiInfo('" + listenAddr + "')");
         }
         return listenAddr;
     }
@@ -574,7 +574,7 @@ public class MainActivity extends Activity {
         String timeStr = Utils.formatTime(now);
 //        mWebView.loadUrl("javascript:var e=document.getElementById('clock');if(e){e.innerHTML='"+timeStr+"';}");
         if (documentLoaded) {
-            loadUrl("javascript:updateClock?.('" + timeStr + "')");
+            loadUrl("javascript:updateClock('" + timeStr + "')");
         }
     }
 

@@ -1,4 +1,4 @@
-package pl.net.xtech.pushwebview.service;
+package pl.net.xtech.rvdashboard.service;
 
 import static android.content.Intent.FLAG_ACTIVITY_NEW_TASK;
 import static android.content.Intent.FLAG_ACTIVITY_NO_ANIMATION;
@@ -24,8 +24,8 @@ import androidx.annotation.NonNull;
 
 import java.util.Arrays;
 
-import pl.net.xtech.pushwebview.EmptyActivity;
-import pl.net.xtech.pushwebview.android.Utils;
+import pl.net.xtech.rvdashboard.EmptyActivity;
+import pl.net.xtech.rvdashboard.android.Utils;
 
 public class TouchDetectService extends Service implements SensorEventListener {
     public static final String TAG = TouchDetectService.class.getName();

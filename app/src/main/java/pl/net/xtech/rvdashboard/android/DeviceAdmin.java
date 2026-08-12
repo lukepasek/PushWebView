@@ -1,4 +1,4 @@
-package pl.net.xtech.pushwebview.android;
+package pl.net.xtech.rvdashboard.android;
 import android.app.admin.DeviceAdminReceiver;
 import android.content.Context;
 import android.content.Intent;

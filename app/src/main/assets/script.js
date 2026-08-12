@@ -115,17 +115,18 @@ function click(e, action) {
 }
 
 function on_load() {
-    /* android.toast("Document load"); */
     console.log("Document load");
     w = window.innerHeight;
     h = window.innerWidth;
     console.log("Window size: "+w+"x"+h);
-    android.printObject(window);
+//    android.printObject(JSON.stringify(window));
+    android.printObject("Test text data");
     const elem = document.getElementById("clock");
-    android.printObject(elem);
+    android.printObject(JSON.stringify(elem));
     const f1 = function (value) {
-        console.log("Value rom callback: "+value);
+        console.log("Value from callback: "+value);
     };
     android.registerWifiStateCallback(f1);
     console.log("Test data: "+android.getData());
+    console.log("Javascript version: "+jsver);
 }

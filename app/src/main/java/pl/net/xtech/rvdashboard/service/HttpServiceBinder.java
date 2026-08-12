@@ -1,9 +1,9 @@
-package pl.net.xtech.pushwebview.service;
+package pl.net.xtech.rvdashboard.service;
 
 
 import android.os.Binder;
 
-import pl.net.xtech.pushwebview.handler.ByteDataHandler;
+import pl.net.xtech.rvdashboard.handler.ByteDataHandler;
 
 public class HttpServiceBinder extends Binder {
 

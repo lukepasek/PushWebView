@@ -1,4 +1,4 @@
-package pl.net.xtech.pushwebview.receiver;
+package pl.net.xtech.rvdashboard.receiver;
 
 import android.content.BroadcastReceiver;
 import android.content.Context;
@@ -7,7 +7,7 @@ import android.content.IntentFilter;
 import android.net.wifi.WifiManager;
 import android.util.Log;
 
-import pl.net.xtech.pushwebview.android.Utils;
+import pl.net.xtech.rvdashboard.android.Utils;
 
 public class ScreenLockReceiver extends BroadcastReceiver {
     public static IntentFilter intentFilter() {

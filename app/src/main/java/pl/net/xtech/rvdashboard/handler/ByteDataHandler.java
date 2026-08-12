@@ -1,4 +1,4 @@
-package pl.net.xtech.pushwebview.handler;
+package pl.net.xtech.rvdashboard.handler;
 
 import java.io.InputStream;
 import java.util.Map;

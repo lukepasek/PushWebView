@@ -1,4 +1,4 @@
-package pl.net.xtech.pushwebview.handler;
+package pl.net.xtech.rvdashboard.handler;
 
 import static android.content.Intent.FLAG_ACTIVITY_NEW_TASK;
 import static android.content.Intent.FLAG_ACTIVITY_NO_ANIMATION;
@@ -17,10 +17,10 @@ import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.Map;
 
-import pl.net.xtech.pushwebview.android.DeviceAdmin;
-import pl.net.xtech.pushwebview.EmptyActivity;
-import pl.net.xtech.pushwebview.MainActivity;
-import pl.net.xtech.pushwebview.android.Utils;
+import pl.net.xtech.rvdashboard.android.DeviceAdmin;
+import pl.net.xtech.rvdashboard.EmptyActivity;
+import pl.net.xtech.rvdashboard.MainActivity;
+import pl.net.xtech.rvdashboard.android.Utils;
 
 public class ApiHandler implements ByteDataHandler {
 
@@ -109,7 +109,19 @@ public class ApiHandler implements ByteDataHandler {
             sb.append("WiFi state: "+Utils.getWiFiState(ctx)).append("\r\n");
             sb.append("Bluetooth state: "+Utils.getBluetoothState(ctx)).append("\r\n");
             sb.append("Window active: "+activity.getWindow().isActive()).append("\r\n");
+            return toBytes(sb.toString());
         }
+        if (params.containsKey("append")) {
+            activity.loadUrl("javascript:document.body.insertAdjacentHTML('beforeend', '" + params.get("append") + "')");
+        } else if (params.containsKey("prepend")) {
+            activity.loadUrl("javascript:document.body.insertAdjacentHTML('afterbegin', '"+params.get("prepend")+"')");
+        } else if (params.containsKey("set")) {
+//                                            mWebView.loadUrl("javascript:document.body.innerHTML='"+params.get("set")+"'");
+            activity.loadUrl("javascript:content_set('"+params.get("pset")+"');");
+        } else if (params.containsKey("body")) {
+            activity.loadUrl("javascript:document.body.innerHTML='"+params.get("body")+"'");
+        }
+
         return toBytes("OK\r\n");
     }
 

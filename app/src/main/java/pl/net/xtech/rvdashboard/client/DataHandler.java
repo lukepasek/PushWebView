@@ -1,4 +1,4 @@
-package pl.net.xtech.pushwebview.client;
+package pl.net.xtech.rvdashboard.client;
 
 import java.util.Map;
 

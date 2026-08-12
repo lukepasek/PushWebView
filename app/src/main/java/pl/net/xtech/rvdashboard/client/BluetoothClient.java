@@ -1,4 +1,4 @@
-package pl.net.xtech.pushwebview.client;
+package pl.net.xtech.rvdashboard.client;
 
 import android.bluetooth.BluetoothAdapter;
 import android.bluetooth.BluetoothDevice;
@@ -13,7 +13,7 @@ import java.io.InputStreamReader;
 import java.io.OutputStream;
 import java.util.UUID;
 
-import pl.net.xtech.pushwebview.android.Utils;
+import pl.net.xtech.rvdashboard.android.Utils;
 
 public class BluetoothClient extends Thread {
     private final String deviceAddress;
@@ -35,24 +35,7 @@ public class BluetoothClient extends Thread {
         this.uuid = UUID.fromString(serviceUuid);
         this.dataHandler = dataHandler;
         this.applicationContext = applicationContext;
-//    }
-//
-//    public BluetoothClient(BluetoothDevice device) {
-        // Use a temporary object that is later assigned to mmSocket
-        // because mmSocket is final.
-//        BluetoothSocket tmp = null;
-//
-//        try {
-//            // Get a BluetoothSocket to connect with the given BluetoothDevice.
-//            // MY_UUID is the app's UUID string, also used in the server code.
-//            tmp = mmDevice.createRfcommSocketToServiceRecord();
-//        } catch (IOException e) {
-////            Log.e(TAG, "Socket's create() method failed", e);
-//            e.printStackTrace();
-//        }
-
         mmSocket = null;
-
         start();
     }
 
@@ -60,13 +43,12 @@ public class BluetoothClient extends Thread {
         // Cancel discovery because it otherwise slows down the connection.
         this.bluetoothAdapter = BluetoothAdapter.getDefaultAdapter();
         this.mmDevice = bluetoothAdapter.getRemoteDevice(deviceAddress);
-        this.bluetoothAdapter.cancelDiscovery();
-
         int connectError = 0;
 
         while(run) {
-            try {
-                mmSocket = mmDevice.createRfcommSocketToServiceRecord(uuid);
+            try (BluetoothSocket s = mmDevice.createRfcommSocketToServiceRecord(uuid)){
+//                this.bluetoothAdapter.cancelDiscovery();
+                mmSocket = s;
                 mmSocket.connect();
                 Log.i(TAG, "Connected to "+mmSocket.getRemoteDevice());
                 InputStream ins = mmSocket.getInputStream();
@@ -109,6 +91,9 @@ public class BluetoothClient extends Thread {
                     } catch (InterruptedException e) {}
                 }
 //            return;
+            } catch (SecurityException se) {
+                Log.d("BT", this+" Socket connect error #"+connectError+": "+se.getMessage());
+                return;
             }
         }
 

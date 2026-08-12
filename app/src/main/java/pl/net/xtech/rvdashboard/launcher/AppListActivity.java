@@ -1,4 +1,4 @@
-package pl.net.xtech.pushwebview.launcher;
+package pl.net.xtech.rvdashboard.launcher;
 
 import android.animation.ObjectAnimator;
 import android.app.Activity;
@@ -30,8 +30,8 @@ import java.util.LinkedList;
 import java.util.List;
 import java.util.Map;
 
-import pl.net.xtech.pushwebview.R;
-import pl.net.xtech.pushwebview.android.Utils;
+import pl.net.xtech.rvdashboard.R;
+import pl.net.xtech.rvdashboard.android.Utils;
 
 public class AppListActivity extends Activity {
 

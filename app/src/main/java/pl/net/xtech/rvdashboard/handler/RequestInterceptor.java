@@ -1,4 +1,4 @@
-package pl.net.xtech.pushwebview.handler;
+package pl.net.xtech.rvdashboard.handler;
 
 import android.content.Context;
 import android.content.res.AssetManager;
@@ -20,11 +20,11 @@ import java.security.NoSuchAlgorithmException;
 import java.util.HashMap;
 import java.util.Map;
 
-import static pl.net.xtech.pushwebview.MainActivity.BASE_DATA_URL;
-import static pl.net.xtech.pushwebview.MainActivity.RESOURCE_ROOT;
+import static pl.net.xtech.rvdashboard.MainActivity.BASE_DATA_URL;
+import static pl.net.xtech.rvdashboard.MainActivity.RESOURCE_ROOT;
 
-import pl.net.xtech.pushwebview.MainActivity;
-//import static pl.net.xtech.pushwebview.MainActivity.bytesToHex;
+import pl.net.xtech.rvdashboard.MainActivity;
+//import static pl.net.xtech.rvdashboard.MainActivity.bytesToHex;
 
 public class RequestInterceptor extends WebViewClient {
 

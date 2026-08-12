@@ -1,4 +1,4 @@
-package pl.net.xtech.pushwebview.android;
+package pl.net.xtech.rvdashboard.android;
 
 import android.bluetooth.BluetoothAdapter;
 import android.content.Context;

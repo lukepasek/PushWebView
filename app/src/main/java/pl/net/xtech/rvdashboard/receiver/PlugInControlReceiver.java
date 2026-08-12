@@ -1,4 +1,4 @@
-package pl.net.xtech.pushwebview.receiver;
+package pl.net.xtech.rvdashboard.receiver;
 
 import android.content.BroadcastReceiver;
 import android.content.Context;

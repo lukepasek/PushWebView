@@ -1,4 +1,4 @@
-package pl.net.xtech.pushwebview;
+package pl.net.xtech.rvdashboard;
 
 import android.annotation.SuppressLint;
 import android.app.Activity;
@@ -26,8 +26,8 @@ import static android.view.View.STATUS_BAR_HIDDEN;
 import java.util.Iterator;
 import java.util.List;
 
-import pl.net.xtech.pushwebview.MainActivity;
-import pl.net.xtech.pushwebview.android.DeviceAdmin;
+import pl.net.xtech.rvdashboard.MainActivity;
+import pl.net.xtech.rvdashboard.android.DeviceAdmin;
 
 public class EmptyActivity extends Activity {
 

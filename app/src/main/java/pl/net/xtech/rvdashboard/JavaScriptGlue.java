@@ -1,4 +1,4 @@
-package pl.net.xtech.pushwebview;
+package pl.net.xtech.rvdashboard;
 
 import android.util.Log;
 import android.webkit.ConsoleMessage;
@@ -16,7 +16,7 @@ public class JavaScriptGlue {
     }
 
     @android.webkit.JavascriptInterface
-    public void printObject(Object obj){
+    public void printObject(String obj){
         Log.d("JS", "Javascript object: "+obj);
     }
 

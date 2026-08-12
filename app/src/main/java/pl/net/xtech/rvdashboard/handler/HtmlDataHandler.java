@@ -1,6 +1,6 @@
-package pl.net.xtech.pushwebview.handler;
+package pl.net.xtech.rvdashboard.handler;
 
-import static pl.net.xtech.pushwebview.MainActivity.RESOURCE_ROOT;
+import static pl.net.xtech.rvdashboard.MainActivity.RESOURCE_ROOT;
 
 import android.content.Context;
 import android.os.Build;
@@ -20,7 +20,7 @@ import java.security.NoSuchAlgorithmException;
 import java.util.Map;
 import java.util.UUID;
 
-import pl.net.xtech.pushwebview.MainActivity;
+import pl.net.xtech.rvdashboard.MainActivity;
 
 public class HtmlDataHandler implements ByteDataHandler {
 
@@ -76,18 +76,7 @@ public class HtmlDataHandler implements ByteDataHandler {
                     }
                 } else {
 //                    Log.d("HTTP", "get request: "+requestPath);
-                    if (params!=null) {
-                        if (params.containsKey("append")) {
-                            activity.loadUrl("javascript:document.body.insertAdjacentHTML('beforeend', '" + params.get("append") + "')");
-                        } else if (params.containsKey("prepend")) {
-                            activity.loadUrl("javascript:document.body.insertAdjacentHTML('afterbegin', '"+params.get("prepend")+"')");
-                        } else if (params.containsKey("set")) {
-//                                            mWebView.loadUrl("javascript:document.body.innerHTML='"+params.get("set")+"'");
-                            activity.loadUrl("javascript:content_set('"+params.get("pset")+"');");
-                        } else if (params.containsKey("body")) {
-                            activity.loadUrl("javascript:document.body.innerHTML='"+params.get("body")+"'");
-                        }
-                    }
+
                 }
 //            }
 //        });

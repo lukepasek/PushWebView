@@ -1,2 +1,2 @@
 include ':app'
-rootProject.name = "PushWebView"
+rootProject.name = "RVDashboard"

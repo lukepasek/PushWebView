@@ -1,4 +1,4 @@
-package pl.net.xtech.pushwebview.service;
+package pl.net.xtech.rvdashboard.service;
 
 import android.app.Service;
 import android.content.Context;
