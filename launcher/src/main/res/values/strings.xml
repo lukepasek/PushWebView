@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Launcher</string>
+    <string name="settings_title">Launcher Settings</string>
+    <string name="widget_picker_title">Pick a Widget</string>
+
+    <!-- Home screen -->
+    <string name="background_desc">Home screen background</string>
+
+    <!-- Context menu -->
+    <string name="menu_title">Options</string>
+    <string name="menu_settings">Settings</string>
+    <string name="menu_add_widget">Add Widget</string>
+
+    <!-- Settings -->
+    <string name="section_background">Background Image</string>
+    <string name="section_clock">Clock</string>
+    <string name="pick_background">Choose from Gallery</string>
+    <string name="remove_background">Remove Background</string>
+    <string name="background_preview_desc">Current background preview</string>
+    <string name="show_clock">Show Clock</string>
+    <string name="clock_format_hint">Clock format (Java SimpleDateFormat / DateFormat pattern)</string>
+    <string name="clock_format_example">e.g. hh:mm or HH:mm:ss</string>
+    <string name="save_settings">Save Settings</string>
+
+    <!-- Feedback -->
+    <string name="background_set">Background updated</string>
+    <string name="background_removed">Background removed</string>
+    <string name="background_error">Failed to set background</string>
+    <string name="settings_saved">Settings saved</string>
+    <string name="permission_denied">Storage permission denied</string>
+
+    <!-- Widgets -->
+    <string name="widget_picker_hint">Select a widget to add to your home screen:</string>
+    <string name="widget_error">Could not load widget</string>
+    <string name="widget_remove_title">Remove Widget</string>
+    <string name="widget_remove_message">Remove this widget from the home screen?</string>
+</resources>
