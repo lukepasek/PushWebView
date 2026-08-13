@@ -26,22 +26,29 @@
         android:format12Hour="hh:mm"
         android:format24Hour="HH:mm" />
 
-    <!-- Widget area (scrollable, bottom of screen) -->
-    <ScrollView
+    <!-- Date and weekday -->
+    <TextClock
+        android:id="@+id/dateView"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="top|center_horizontal"
+        android:layout_marginTop="120dp"
+        android:textColor="@android:color/white"
+        android:textSize="20sp"
+        android:fontFamily="sans-serif-light"
+        android:format12Hour="EEEE, MMM d"
+        android:format24Hour="EEEE, MMM d" />
+
+    <!-- Media playback controls -->
+    <include layout="@layout/media_controls"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_gravity="bottom"
-        android:fillViewport="false"
-        android:background="#44000000"
-        android:padding="8dp">
+        android:layout_gravity="center" />
 
-        <LinearLayout
-            android:id="@+id/widgetContainer"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:orientation="vertical"
-            android:padding="4dp" />
-
-    </ScrollView>
+    <!-- Widget area (free positioning, full screen) -->
+    <FrameLayout
+        android:id="@+id/widgetContainer"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent" />
 
 </FrameLayout>

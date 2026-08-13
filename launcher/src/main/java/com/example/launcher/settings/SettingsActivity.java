@@ -4,11 +4,16 @@ import android.Manifest;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
+import android.content.pm.ResolveInfo;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
+import android.graphics.Color;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.provider.Settings;
+import android.text.Editable;
+import android.text.TextWatcher;
 import android.widget.Button;
 import android.widget.EditText;
 import android.widget.ImageView;
@@ -22,6 +27,7 @@ import androidx.core.app.ActivityCompat;
 import androidx.core.content.ContextCompat;
 
 import com.example.launcher.R;
+import com.example.launcher.overlay.RoundCornersService;
 
 import java.io.File;
 import java.io.FileOutputStream;
@@ -35,12 +41,26 @@ public class SettingsActivity extends AppCompatActivity {
     private static final String KEY_BACKGROUND_PATH = "background_path";
     private static final String KEY_SHOW_CLOCK = "show_clock";
     private static final String KEY_CLOCK_FORMAT = "clock_format";
+    private static final String KEY_CLOCK_COLOR = "clock_color";
+    private static final String KEY_CLOCK_SIZE = "clock_size";
+    private static final String KEY_CLOCK_FONT = "clock_font";
+    private static final String KEY_SHOW_DATE = "show_date";
+    private static final String KEY_DATE_FORMAT = "date_format";
+    private static final String KEY_ROUND_CORNERS = "round_corners";
+    private static final String KEY_CORNER_RADIUS = "corner_radius";
     private static final String BG_FILENAME = "launcher_background.jpg";
     private static final int PERMISSION_REQUEST_CODE = 200;
 
     private ImageView backgroundPreview;
     private SwitchMaterial showClockSwitch;
     private EditText clockFormatEdit;
+    private EditText clockColorEdit;
+    private EditText clockSizeEdit;
+    private EditText clockFontEdit;
+    private SwitchMaterial showDateSwitch;
+    private EditText dateFormatEdit;
+    private SwitchMaterial roundCornersSwitch;
+    private EditText cornerRadiusEdit;
     private SharedPreferences prefs;
 
     private final ActivityResultLauncher<String> imagePickerLauncher =
@@ -61,15 +81,41 @@ public class SettingsActivity extends AppCompatActivity {
         backgroundPreview = findViewById(R.id.backgroundPreview);
         showClockSwitch = findViewById(R.id.showClockSwitch);
         clockFormatEdit = findViewById(R.id.clockFormatEdit);
+        clockColorEdit = findViewById(R.id.clockColorEdit);
+        clockSizeEdit = findViewById(R.id.clockSizeEdit);
+        clockFontEdit = findViewById(R.id.clockFontEdit);
+        showDateSwitch = findViewById(R.id.showDateSwitch);
+        dateFormatEdit = findViewById(R.id.dateFormatEdit);
+        roundCornersSwitch = findViewById(R.id.roundCornersSwitch);
+        cornerRadiusEdit = findViewById(R.id.cornerRadiusEdit);
         Button pickBgButton = findViewById(R.id.pickBackgroundButton);
         Button removeBgButton = findViewById(R.id.removeBackgroundButton);
-        Button saveButton = findViewById(R.id.saveButton);
 
         loadCurrentSettings();
 
         pickBgButton.setOnClickListener(v -> requestGalleryPermissionAndPick());
         removeBgButton.setOnClickListener(v -> removeBackground());
-        saveButton.setOnClickListener(v -> saveSettings());
+
+        findViewById(R.id.setDefaultLauncherButton).setOnClickListener(v -> setAsDefaultLauncher());
+        findViewById(R.id.chooseLauncherButton).setOnClickListener(v -> chooseOtherLauncher());
+        findViewById(R.id.openAndroidSettingsButton).setOnClickListener(v ->
+                startActivity(new Intent(Settings.ACTION_SETTINGS)));
+
+        // Auto-save on any change
+        TextWatcher autoSave = new TextWatcher() {
+            @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
+            @Override public void onTextChanged(CharSequence s, int start, int before, int count) {}
+            @Override public void afterTextChanged(Editable s) { saveSettings(); }
+        };
+        showClockSwitch.setOnCheckedChangeListener((b, checked) -> saveSettings());
+        showDateSwitch.setOnCheckedChangeListener((b, checked) -> saveSettings());
+        roundCornersSwitch.setOnCheckedChangeListener((b, checked) -> saveSettings());
+        clockFormatEdit.addTextChangedListener(autoSave);
+        clockColorEdit.addTextChangedListener(autoSave);
+        clockSizeEdit.addTextChangedListener(autoSave);
+        clockFontEdit.addTextChangedListener(autoSave);
+        dateFormatEdit.addTextChangedListener(autoSave);
+        cornerRadiusEdit.addTextChangedListener(autoSave);
     }
 
     private void loadCurrentSettings() {
@@ -83,6 +129,14 @@ public class SettingsActivity extends AppCompatActivity {
         }
         showClockSwitch.setChecked(prefs.getBoolean(KEY_SHOW_CLOCK, true));
         clockFormatEdit.setText(prefs.getString(KEY_CLOCK_FORMAT, "hh:mm"));
+        int color = prefs.getInt(KEY_CLOCK_COLOR, Color.WHITE);
+        clockColorEdit.setText(String.format("#%06X", 0xFFFFFF & color));
+        clockSizeEdit.setText(String.valueOf(prefs.getFloat(KEY_CLOCK_SIZE, 64f)));
+        clockFontEdit.setText(prefs.getString(KEY_CLOCK_FONT, "sans-serif-light"));
+        showDateSwitch.setChecked(prefs.getBoolean(KEY_SHOW_DATE, true));
+        dateFormatEdit.setText(prefs.getString(KEY_DATE_FORMAT, "EEEE, MMM d"));
+        roundCornersSwitch.setChecked(prefs.getBoolean(KEY_ROUND_CORNERS, false));
+        cornerRadiusEdit.setText(String.valueOf(prefs.getFloat(KEY_CORNER_RADIUS, 20f)));
     }
 
     private void requestGalleryPermissionAndPick() {
@@ -164,11 +218,79 @@ public class SettingsActivity extends AppCompatActivity {
         if (clockFormat.isEmpty()) {
             clockFormat = "hh:mm";
         }
+        int clockColor = Color.WHITE;
+        try {
+            clockColor = Color.parseColor(clockColorEdit.getText().toString().trim());
+        } catch (IllegalArgumentException ignored) {
+        }
+        float clockSize = 64f;
+        try {
+            clockSize = Float.parseFloat(clockSizeEdit.getText().toString().trim());
+        } catch (NumberFormatException ignored) {
+        }
+        String clockFont = clockFontEdit.getText().toString().trim();
+        if (clockFont.isEmpty()) {
+            clockFont = "sans-serif-light";
+        }
+        boolean showDate = showDateSwitch.isChecked();
+        String dateFormat = dateFormatEdit.getText().toString().trim();
+        if (dateFormat.isEmpty()) {
+            dateFormat = "EEEE, MMM d";
+        }
+        boolean roundCorners = roundCornersSwitch.isChecked();
+        float cornerRadius = 20f;
+        try {
+            cornerRadius = Float.parseFloat(cornerRadiusEdit.getText().toString().trim());
+        } catch (NumberFormatException ignored) {
+        }
         prefs.edit()
                 .putBoolean(KEY_SHOW_CLOCK, showClock)
                 .putString(KEY_CLOCK_FORMAT, clockFormat)
+                .putInt(KEY_CLOCK_COLOR, clockColor)
+                .putFloat(KEY_CLOCK_SIZE, clockSize)
+                .putString(KEY_CLOCK_FONT, clockFont)
+                .putBoolean(KEY_SHOW_DATE, showDate)
+                .putString(KEY_DATE_FORMAT, dateFormat)
+                .putBoolean(KEY_ROUND_CORNERS, roundCorners)
+                .putFloat(KEY_CORNER_RADIUS, cornerRadius)
                 .apply();
-        Toast.makeText(this, R.string.settings_saved, Toast.LENGTH_SHORT).show();
-        finish();
+
+        applyRoundCornersOverlay(roundCorners);
+    }
+
+    private void applyRoundCornersOverlay(boolean enable) {
+        Intent serviceIntent = new Intent(this, RoundCornersService.class);
+        if (enable) {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M
+                    && !Settings.canDrawOverlays(this)) {
+                Intent intent = new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+                        Uri.parse("package:" + getPackageName()));
+                startActivity(intent);
+                return;
+            }
+            startService(serviceIntent);
+        } else {
+            stopService(serviceIntent);
+        }
+    }
+
+    private void setAsDefaultLauncher() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
+            Intent intent = new Intent(Settings.ACTION_HOME_SETTINGS);
+            startActivity(intent);
+        } else {
+            // Trigger the launcher chooser by faking a HOME intent
+            Intent intent = new Intent(Intent.ACTION_MAIN);
+            intent.addCategory(Intent.CATEGORY_HOME);
+            intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            startActivity(intent);
+        }
+    }
+
+    private void chooseOtherLauncher() {
+        Intent intent = new Intent(Intent.ACTION_MAIN);
+        intent.addCategory(Intent.CATEGORY_HOME);
+        intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        startActivity(Intent.createChooser(intent, getString(R.string.choose_other_launcher)));
     }
 }

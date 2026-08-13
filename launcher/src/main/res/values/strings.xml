@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Launcher</string>
+    <string name="launcher_app_name">Launcher</string>
     <string name="settings_title">Launcher Settings</string>
     <string name="widget_picker_title">Pick a Widget</string>
 
@@ -11,6 +11,8 @@
     <string name="menu_title">Options</string>
     <string name="menu_settings">Settings</string>
     <string name="menu_add_widget">Add Widget</string>
+    <string name="menu_add_shortcut">Add Shortcut</string>
+    <string name="menu_auto_align">Auto Align</string>
 
     <!-- Settings -->
     <string name="section_background">Background Image</string>
@@ -21,7 +23,19 @@
     <string name="show_clock">Show Clock</string>
     <string name="clock_format_hint">Clock format (Java SimpleDateFormat / DateFormat pattern)</string>
     <string name="clock_format_example">e.g. hh:mm or HH:mm:ss</string>
+    <string name="clock_color_hint">Clock color (hex)</string>
+    <string name="clock_color_example">e.g. #FFFFFF or #FF5722</string>
+    <string name="clock_size_hint">Clock text size (sp)</string>
+    <string name="clock_size_example">e.g. 64</string>
+    <string name="clock_font_hint">Clock font family</string>
+    <string name="clock_font_example">e.g. sans-serif-light, monospace, serif</string>
     <string name="save_settings">Save Settings</string>
+
+    <!-- Date -->
+    <string name="section_date">Date &amp; Weekday</string>
+    <string name="show_date">Show Date</string>
+    <string name="date_format_hint">Date format (SimpleDateFormat pattern)</string>
+    <string name="date_format_example">e.g. EEEE, MMM d</string>
 
     <!-- Feedback -->
     <string name="background_set">Background updated</string>
@@ -35,4 +49,26 @@
     <string name="widget_error">Could not load widget</string>
     <string name="widget_remove_title">Remove Widget</string>
     <string name="widget_remove_message">Remove this widget from the home screen?</string>
+    <string name="widget_resize">Resize Widget</string>
+
+    <!-- Media controls -->
+    <string name="media_play_pause">Play/Pause</string>
+    <string name="media_prev">Previous track</string>
+    <string name="media_next">Next track</string>
+    <string name="media_rewind">Rewind 10 seconds</string>
+    <string name="media_ff">Fast forward 10 seconds</string>
+
+    <!-- Notification permission -->
+    <string name="notif_permission_title">Notification Access Required</string>
+    <string name="notif_permission_message">Media playback controls require notification access. Please enable it for Launcher in the next screen.</string>
+    <string name="notif_permission_open_settings">Open Settings</string>
+
+    <!-- System -->
+    <string name="section_system">System</string>
+    <string name="round_corners_enable">Round Corners Overlay</string>
+    <string name="round_corners_radius_hint">Corner radius (dp)</string>
+    <string name="round_corners_radius_example">e.g. 20</string>
+    <string name="set_default_launcher">Set as Default Launcher</string>
+    <string name="choose_other_launcher">Choose Another Launcher</string>
+    <string name="open_android_settings">Open Android Settings</string>
 </resources>
