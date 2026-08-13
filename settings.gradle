@@ -1,2 +1,2 @@
-include ':app', ':launcher'
-rootProject.name = "RVDashboard"
+include ':launcher'
+rootProject.name = "RVDashLauncher"
