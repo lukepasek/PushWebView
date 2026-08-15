@@ -8,7 +8,8 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="vertical"
-        android:padding="16dp">
+        android:padding="16dp"
+        android:paddingBottom="64dp">
 
         <!-- Background section -->
         <TextView
@@ -39,6 +40,44 @@
             android:layout_height="wrap_content"
             android:text="@string/remove_background"
             android:layout_marginTop="4dp" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:gravity="center_vertical"
+            android:layout_marginTop="8dp">
+
+            <TextView
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="@string/draw_own_bg" />
+
+            <com.google.android.material.switchmaterial.SwitchMaterial
+                android:id="@+id/drawOwnBgSwitch"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:gravity="center_vertical"
+            android:layout_marginTop="8dp">
+
+            <TextView
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="@string/sync_system_wallpaper" />
+
+            <com.google.android.material.switchmaterial.SwitchMaterial
+                android:id="@+id/syncWallpaperSwitch"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content" />
+        </LinearLayout>
 
         <!-- Divider -->
         <View
@@ -78,46 +117,44 @@
         <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="@string/clock_format_hint"
-            android:layout_marginBottom="4dp" />
-
-        <EditText
-            android:id="@+id/clockFormatEdit"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:hint="@string/clock_format_example"
-            android:inputType="text"
-            android:singleLine="true" />
-
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
             android:text="@string/clock_color_hint"
             android:layout_marginTop="8dp"
             android:layout_marginBottom="4dp" />
 
-        <EditText
-            android:id="@+id/clockColorEdit"
+        <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:hint="@string/clock_color_example"
-            android:inputType="text"
-            android:singleLine="true" />
+            android:orientation="horizontal"
+            android:gravity="center_vertical">
+
+            <View
+                android:id="@+id/clockColorPreview"
+                android:layout_width="40dp"
+                android:layout_height="40dp"
+                android:background="#FFFFFF" />
+
+            <Button
+                android:id="@+id/pickColorButton"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:layout_marginStart="8dp"
+                android:text="@string/pick_color" />
+        </LinearLayout>
 
         <TextView
+            android:id="@+id/clockSizeLabel"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:text="@string/clock_size_hint"
-            android:layout_marginTop="8dp"
-            android:layout_marginBottom="4dp" />
+            android:layout_marginTop="8dp" />
 
-        <EditText
-            android:id="@+id/clockSizeEdit"
+        <SeekBar
+            android:id="@+id/clockSizeSeekBar"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:hint="@string/clock_size_example"
-            android:inputType="numberDecimal"
-            android:singleLine="true" />
+            android:max="120"
+            android:progress="64" />
 
         <TextView
             android:layout_width="match_parent"
@@ -126,13 +163,10 @@
             android:layout_marginTop="8dp"
             android:layout_marginBottom="4dp" />
 
-        <EditText
-            android:id="@+id/clockFontEdit"
+        <Spinner
+            android:id="@+id/clockFontSpinner"
             android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:hint="@string/clock_font_example"
-            android:inputType="text"
-            android:singleLine="true" />
+            android:layout_height="wrap_content" />
 
         <!-- Divider -->
         <View
@@ -183,6 +217,180 @@
             android:inputType="text"
             android:singleLine="true" />
 
+        <TextView
+            android:id="@+id/clockDateGapLabel"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/clock_date_gap_hint"
+            android:layout_marginTop="8dp" />
+
+        <SeekBar
+            android:id="@+id/clockDateGapSeekBar"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:max="60"
+            android:progress="8" />
+
+        <!-- Divider -->
+        <View
+            android:layout_width="match_parent"
+            android:layout_height="1dp"
+            android:background="?attr/dividerHorizontal"
+            android:layout_marginTop="16dp"
+            android:layout_marginBottom="16dp" />
+
+        <!-- Button/Metric size -->
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/section_buttons"
+            android:textAppearance="?attr/textAppearanceTitleMedium"
+            android:layout_marginBottom="8dp" />
+
+        <TextView
+            android:id="@+id/buttonSizeLabel"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/button_size_hint" />
+
+        <SeekBar
+            android:id="@+id/buttonSizeSeekBar"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:max="150"
+            android:progress="72" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:gravity="center_vertical"
+            android:layout_marginTop="8dp"
+            android:layout_marginBottom="8dp">
+
+            <TextView
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="@string/metric_background" />
+
+            <com.google.android.material.switchmaterial.SwitchMaterial
+                android:id="@+id/metricBackgroundSwitch"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:gravity="center_vertical"
+            android:layout_marginBottom="8dp">
+
+            <TextView
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="@string/button_background" />
+
+            <com.google.android.material.switchmaterial.SwitchMaterial
+                android:id="@+id/buttonBackgroundSwitch"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:gravity="center_vertical"
+            android:layout_marginBottom="8dp">
+
+            <TextView
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="@string/autohide_buttons" />
+
+            <com.google.android.material.switchmaterial.SwitchMaterial
+                android:id="@+id/autohideButtonsSwitch"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:gravity="center_vertical"
+            android:layout_marginBottom="8dp">
+
+            <TextView
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="@string/autohide_metrics" />
+
+            <com.google.android.material.switchmaterial.SwitchMaterial
+                android:id="@+id/autohideMetricsSwitch"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content" />
+        </LinearLayout>
+
+        <!-- Media controls -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:gravity="center_vertical"
+            android:layout_marginTop="8dp"
+            android:layout_marginBottom="8dp">
+
+            <TextView
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="@string/show_media" />
+
+            <com.google.android.material.switchmaterial.SwitchMaterial
+                android:id="@+id/showMediaSwitch"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content" />
+        </LinearLayout>
+
+        <TextView
+            android:id="@+id/mediaIconSizeLabel"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/media_icon_size_hint" />
+
+        <SeekBar
+            android:id="@+id/mediaIconSizeSeekBar"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:max="80"
+            android:progress="36" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:gravity="center_vertical"
+            android:layout_marginTop="8dp"
+            android:layout_marginBottom="8dp">
+
+            <TextView
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="@string/autostart_music" />
+
+            <com.google.android.material.switchmaterial.SwitchMaterial
+                android:id="@+id/autostartMusicSwitch"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content" />
+        </LinearLayout>
+
         <!-- Divider -->
         <View
             android:layout_width="match_parent"
@@ -220,18 +428,17 @@
         </LinearLayout>
 
         <TextView
+            android:id="@+id/cornerRadiusLabel"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="@string/round_corners_radius_hint"
-            android:layout_marginBottom="4dp" />
+            android:text="@string/round_corners_radius_hint" />
 
-        <EditText
-            android:id="@+id/cornerRadiusEdit"
+        <SeekBar
+            android:id="@+id/cornerRadiusSeekBar"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:hint="@string/round_corners_radius_example"
-            android:inputType="numberDecimal"
-            android:singleLine="true"
+            android:max="80"
+            android:progress="20"
             android:layout_marginBottom="12dp" />
 
         <Button
@@ -239,13 +446,6 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:text="@string/set_default_launcher" />
-
-        <Button
-            android:id="@+id/chooseLauncherButton"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="@string/choose_other_launcher"
-            android:layout_marginTop="4dp" />
 
         <Button
             android:id="@+id/openAndroidSettingsButton"

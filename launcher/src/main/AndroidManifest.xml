@@ -8,6 +8,14 @@
     <uses-permission android:name="android.permission.APPWIDGET_LIST" />
     <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.QUERY_ALL_PACKAGES" />
+    <uses-permission android:name="android.permission.SET_WALLPAPER" />
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+    <uses-permission android:name="android.permission.ACCESS_BACKGROUND_LOCATION" />
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <uses-permission android:name="android.permission.REBOOT" />
+    <uses-permission android:name="android.permission.INTERNET" />
 
     <application>
 
@@ -16,8 +24,10 @@
             android:name=".HomeActivity"
             android:exported="true"
             android:label="@string/launcher_app_name"
-            android:launchMode="singleTask"
+            android:launchMode="singleInstance"
             android:stateNotNeeded="true"
+            android:clearTaskOnLaunch="true"
+            android:excludeFromRecents="true"
             android:screenOrientation="portrait"
             android:theme="@style/Theme.Launcher">
             <intent-filter>
@@ -41,6 +51,19 @@
             android:exported="false"
             android:label="@string/widget_picker_title" />
 
+        <!-- All metrics activity -->
+        <activity
+            android:name=".metric.MetricsActivity"
+            android:exported="false"
+            android:label="@string/all_metrics_title"
+            android:theme="@style/Theme.Launcher" />
+
+        <activity
+            android:name=".metric.EventLogActivity"
+            android:exported="false"
+            android:label="@string/event_log_title"
+            android:theme="@style/Theme.Launcher.Settings" />
+
         <!-- Notification listener for media session access -->
         <service
             android:name=".service.MediaNotificationListener"
@@ -55,6 +78,18 @@
         <service
             android:name=".overlay.RoundCornersService"
             android:exported="false" />
+
+        <service
+            android:name=".service.VoiceKeyService"
+            android:exported="true"
+            android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
+            <intent-filter>
+                <action android:name="android.accessibilityservice.AccessibilityService" />
+            </intent-filter>
+            <meta-data
+                android:name="android.accessibilityservice"
+                android:resource="@xml/voice_key_service_config" />
+        </service>
 
     </application>
 

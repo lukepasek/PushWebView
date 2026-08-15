@@ -3,21 +3,31 @@ plugins {
 }
 
 android {
-    namespace 'com.example.launcher'
+    namespace 'pl.net.xtech.launcher'
     compileSdk 34
 
     defaultConfig {
-        applicationId "com.example.rvdashlauncher"
+        applicationId "pl.net.xtech.rvdashlauncher"
         minSdk 21
         targetSdk 34
-        versionCode 1
-        versionName "1.0"
+        versionCode 97
+        versionName "2.25"
+    }
+
+    signingConfigs {
+        release {
+            storeFile file("${System.getProperty('user.home')}/.android/debug.keystore")
+            storePassword "android"
+            keyAlias "androiddebugkey"
+            keyPassword "android"
+        }
     }
 
     buildTypes {
         release {
             minifyEnabled true
             shrinkResources true
+            signingConfig signingConfigs.release
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
         }
     }

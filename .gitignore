@@ -13,3 +13,10 @@
 .externalNativeBuild
 .cxx
 local.properties
+**/build/
+*.class
+*.jar
+!gradle/wrapper/gradle-wrapper.jar
+*.war
+*.aar
+.gdrive_credentials

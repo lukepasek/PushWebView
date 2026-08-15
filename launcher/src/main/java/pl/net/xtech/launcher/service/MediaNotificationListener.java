@@ -1,4 +1,4 @@
-package com.example.launcher.service;
+package pl.net.xtech.launcher.service;
 
 import android.service.notification.NotificationListenerService;
 

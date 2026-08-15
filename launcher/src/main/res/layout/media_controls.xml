@@ -3,128 +3,145 @@
     android:id="@+id/mediaControlsContainer"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:orientation="vertical"
-    android:paddingHorizontal="24dp"
+    android:orientation="horizontal"
+    android:paddingHorizontal="16dp"
     android:paddingVertical="12dp"
+    android:gravity="center_vertical"
     android:visibility="gone">
 
-    <!-- Track title -->
-    <TextView
-        android:id="@+id/mediaTitle"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:textColor="@android:color/white"
-        android:textSize="16sp"
-        android:fontFamily="sans-serif-medium"
-        android:singleLine="true"
-        android:ellipsize="marquee"
-        android:marqueeRepeatLimit="marquee_forever"
-        android:gravity="center" />
+    <!-- Album art (left side, square, matches controls height) -->
+    <ImageView
+        android:id="@+id/mediaArt"
+        android:layout_width="0dp"
+        android:layout_height="match_parent"
+        android:scaleType="centerCrop"
+        android:background="#22FFFFFF"
+        android:layout_marginEnd="12dp" />
 
-    <!-- Artist -->
-    <TextView
-        android:id="@+id/mediaArtist"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:textColor="#BBFFFFFF"
-        android:textSize="13sp"
-        android:singleLine="true"
-        android:ellipsize="end"
-        android:gravity="center"
-        android:layout_marginBottom="8dp" />
-
-    <!-- Squiggly seek bar -->
-    <com.example.launcher.widget.SquigglySeekBar
-        android:id="@+id/mediaSeekBar"
-        android:layout_width="match_parent"
-        android:layout_height="36dp" />
-
-    <!-- Time indicators -->
+    <!-- Controls section (right side) -->
     <LinearLayout
-        android:layout_width="match_parent"
+        android:layout_width="0dp"
         android:layout_height="wrap_content"
-        android:orientation="horizontal"
-        android:layout_marginTop="-4dp">
+        android:layout_weight="1"
+        android:orientation="vertical">
 
+        <!-- Track title -->
         <TextView
-            android:id="@+id/mediaTimeElapsed"
-            android:layout_width="0dp"
+            android:id="@+id/mediaTitle"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:textColor="#AAFFFFFF"
-            android:textSize="11sp"
-            android:text="0:00" />
+            android:textColor="@android:color/white"
+            android:textSize="15sp"
+            android:fontFamily="sans-serif-medium"
+            android:singleLine="true"
+            android:ellipsize="marquee"
+            android:marqueeRepeatLimit="marquee_forever" />
 
+        <!-- Artist -->
         <TextView
-            android:id="@+id/mediaTimeTotal"
-            android:layout_width="wrap_content"
+            android:id="@+id/mediaArtist"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:textColor="#AAFFFFFF"
-            android:textSize="11sp"
-            android:text="0:00" />
-    </LinearLayout>
+            android:textColor="#BBFFFFFF"
+            android:textSize="12sp"
+            android:singleLine="true"
+            android:ellipsize="end"
+            android:layout_marginBottom="4dp" />
 
-    <!-- Playback controls -->
-    <LinearLayout
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:orientation="horizontal"
-        android:gravity="center"
-        android:layout_marginTop="4dp">
+        <!-- Squiggly seek bar -->
+        <pl.net.xtech.launcher.widget.SquigglySeekBar
+            android:id="@+id/mediaSeekBar"
+            android:layout_width="match_parent"
+            android:layout_height="28dp" />
 
-        <ImageButton
-            android:id="@+id/btnPrev"
-            android:layout_width="40dp"
-            android:layout_height="40dp"
-            android:background="?attr/selectableItemBackgroundBorderless"
-            android:src="@drawable/ic_skip_previous"
-            android:contentDescription="@string/media_prev"
-            android:scaleType="fitCenter"
-            android:padding="8dp" />
+        <!-- Time indicators -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:layout_marginTop="-2dp">
 
-        <ImageButton
-            android:id="@+id/btnRewind"
-            android:layout_width="40dp"
-            android:layout_height="40dp"
-            android:background="?attr/selectableItemBackgroundBorderless"
-            android:src="@drawable/ic_replay_10"
-            android:contentDescription="@string/media_rewind"
-            android:scaleType="fitCenter"
-            android:padding="8dp"
-            android:layout_marginStart="12dp" />
+            <TextView
+                android:id="@+id/mediaTimeElapsed"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:textColor="#AAFFFFFF"
+                android:textSize="10sp"
+                android:text="0:00" />
 
-        <ImageButton
-            android:id="@+id/btnPlayPause"
-            android:layout_width="52dp"
-            android:layout_height="52dp"
-            android:background="?attr/selectableItemBackgroundBorderless"
-            android:src="@drawable/ic_play"
-            android:contentDescription="@string/media_play_pause"
-            android:scaleType="fitCenter"
-            android:padding="8dp"
-            android:layout_marginStart="16dp"
-            android:layout_marginEnd="16dp" />
+            <TextView
+                android:id="@+id/mediaTimeTotal"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:textColor="#AAFFFFFF"
+                android:textSize="10sp"
+                android:text="0:00" />
+        </LinearLayout>
 
-        <ImageButton
-            android:id="@+id/btnFastForward"
-            android:layout_width="40dp"
-            android:layout_height="40dp"
-            android:background="?attr/selectableItemBackgroundBorderless"
-            android:src="@drawable/ic_forward_10"
-            android:contentDescription="@string/media_ff"
-            android:scaleType="fitCenter"
-            android:padding="8dp"
-            android:layout_marginEnd="12dp" />
+        <!-- Playback controls -->
+        <LinearLayout
+            android:id="@+id/mediaButtonsRow"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:gravity="center"
+            android:layout_marginTop="2dp">
 
-        <ImageButton
-            android:id="@+id/btnNext"
-            android:layout_width="40dp"
-            android:layout_height="40dp"
-            android:background="?attr/selectableItemBackgroundBorderless"
-            android:src="@drawable/ic_skip_next"
-            android:contentDescription="@string/media_next"
-            android:scaleType="fitCenter"
-            android:padding="8dp" />
+            <ImageButton
+                android:id="@+id/btnPrev"
+                android:layout_width="36dp"
+                android:layout_height="36dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:src="@drawable/ic_skip_previous"
+                android:contentDescription="@string/media_prev"
+                android:scaleType="fitCenter"
+                android:padding="6dp" />
+
+            <ImageButton
+                android:id="@+id/btnRewind"
+                android:layout_width="36dp"
+                android:layout_height="36dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:src="@drawable/ic_replay_10"
+                android:contentDescription="@string/media_rewind"
+                android:scaleType="fitCenter"
+                android:padding="6dp"
+                android:layout_marginStart="8dp" />
+
+            <ImageButton
+                android:id="@+id/btnPlayPause"
+                android:layout_width="44dp"
+                android:layout_height="44dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:src="@drawable/ic_play"
+                android:contentDescription="@string/media_play_pause"
+                android:scaleType="fitCenter"
+                android:padding="6dp"
+                android:layout_marginStart="12dp"
+                android:layout_marginEnd="12dp" />
+
+            <ImageButton
+                android:id="@+id/btnFastForward"
+                android:layout_width="36dp"
+                android:layout_height="36dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:src="@drawable/ic_forward_10"
+                android:contentDescription="@string/media_ff"
+                android:scaleType="fitCenter"
+                android:padding="6dp"
+                android:layout_marginEnd="8dp" />
+
+            <ImageButton
+                android:id="@+id/btnNext"
+                android:layout_width="36dp"
+                android:layout_height="36dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:src="@drawable/ic_skip_next"
+                android:contentDescription="@string/media_next"
+                android:scaleType="fitCenter"
+                android:padding="6dp" />
+        </LinearLayout>
     </LinearLayout>
 
 </LinearLayout>

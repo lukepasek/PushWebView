@@ -1,4 +1,4 @@
-package com.example.launcher.overlay;
+package pl.net.xtech.launcher.overlay;
 
 import android.app.Service;
 import android.content.Intent;

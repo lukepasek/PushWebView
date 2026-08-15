@@ -1,4 +1,4 @@
-package com.example.launcher.widgets;
+package pl.net.xtech.launcher.widgets;
 
 import android.appwidget.AppWidgetManager;
 import android.appwidget.AppWidgetProviderInfo;
@@ -13,7 +13,7 @@ import android.widget.TextView;
 
 import androidx.appcompat.app.AppCompatActivity;
 
-import com.example.launcher.R;
+import pl.net.xtech.launcher.R;
 
 import java.util.List;
 

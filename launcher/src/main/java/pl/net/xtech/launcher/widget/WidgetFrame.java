@@ -1,4 +1,4 @@
-package com.example.launcher.widget;
+package pl.net.xtech.launcher.widget;
 
 import android.content.Context;
 import android.graphics.Canvas;
@@ -23,11 +23,14 @@ public class WidgetFrame extends FrameLayout {
     private boolean longPressed = false;
     private boolean dragging = false;
     private boolean editMode = false;
+    private boolean locked = true;
     private final int touchSlop;
     private final long longPressTimeout;
     private OnWidgetActionListener listener;
 
     private ImageView removeButton;
+    private ImageView centerButton;
+    private ImageView editButton;
     private View resizeHandle;
     private boolean resizing = false;
     private float resizeStartX, resizeStartY;
@@ -36,8 +39,8 @@ public class WidgetFrame extends FrameLayout {
     private final Paint borderPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
 
     private final Runnable longPressRunnable = () -> {
+        if (locked) return;
         longPressed = true;
-        // Cancel any ongoing touch in child views
         MotionEvent cancel = MotionEvent.obtain(0, 0, MotionEvent.ACTION_CANCEL, 0, 0, 0);
         for (int i = 0; i < getChildCount(); i++) {
             getChildAt(i).dispatchTouchEvent(cancel);
@@ -73,6 +76,19 @@ public class WidgetFrame extends FrameLayout {
         this.listener = listener;
     }
 
+    public void setLocked(boolean locked) {
+        this.locked = locked;
+        if (locked && editMode) exitEditMode();
+    }
+
+    public boolean isLocked() {
+        return locked;
+    }
+
+    public boolean isEditing() {
+        return editMode;
+    }
+
     private void createOverlayControls(Context context) {
         float density = context.getResources().getDisplayMetrics().density;
 
@@ -94,6 +110,40 @@ public class WidgetFrame extends FrameLayout {
             if (listener != null) listener.onRemove(this);
         });
         addView(removeButton);
+
+        // Center button (top-left)
+        centerButton = new ImageView(context);
+        centerButton.setImageResource(android.R.drawable.ic_menu_mylocation);
+        centerButton.setColorFilter(Color.WHITE);
+        GradientDrawable centerBg = new GradientDrawable();
+        centerBg.setShape(GradientDrawable.OVAL);
+        centerBg.setColor(0xCC2196F3);
+        centerButton.setBackground(centerBg);
+        centerButton.setPadding(btnPad, btnPad, btnPad, btnPad);
+        LayoutParams centerLp = new LayoutParams(btnSize, btnSize);
+        centerLp.gravity = Gravity.TOP | Gravity.START;
+        centerButton.setLayoutParams(centerLp);
+        centerButton.setVisibility(GONE);
+        centerButton.setOnClickListener(v -> centerOnScreen());
+        addView(centerButton);
+
+        // Edit/decorate button (bottom-left)
+        editButton = new ImageView(context);
+        editButton.setImageResource(android.R.drawable.ic_menu_edit);
+        editButton.setColorFilter(Color.WHITE);
+        GradientDrawable editBg = new GradientDrawable();
+        editBg.setShape(GradientDrawable.OVAL);
+        editBg.setColor(0xCCFF9800);
+        editButton.setBackground(editBg);
+        editButton.setPadding(btnPad, btnPad, btnPad, btnPad);
+        LayoutParams editLp = new LayoutParams(btnSize, btnSize);
+        editLp.gravity = Gravity.BOTTOM | Gravity.START;
+        editButton.setLayoutParams(editLp);
+        editButton.setVisibility(GONE);
+        editButton.setOnClickListener(v -> {
+            if (listener != null) listener.onLongPress(this);
+        });
+        addView(editButton);
 
         resizeHandle = new View(context);
         GradientDrawable handleBg = new GradientDrawable();
@@ -141,8 +191,12 @@ public class WidgetFrame extends FrameLayout {
     public void enterEditMode() {
         editMode = true;
         removeButton.setVisibility(VISIBLE);
+        centerButton.setVisibility(VISIBLE);
+        editButton.setVisibility(VISIBLE);
         resizeHandle.setVisibility(VISIBLE);
         removeButton.bringToFront();
+        centerButton.bringToFront();
+        editButton.bringToFront();
         resizeHandle.bringToFront();
         invalidate();
     }
@@ -152,6 +206,8 @@ public class WidgetFrame extends FrameLayout {
         longPressed = false;
         dragging = false;
         removeButton.setVisibility(GONE);
+        centerButton.setVisibility(GONE);
+        editButton.setVisibility(GONE);
         resizeHandle.setVisibility(GONE);
         invalidate();
     }
@@ -183,11 +239,11 @@ public class WidgetFrame extends FrameLayout {
                 dY = getY() - ev.getRawY();
                 longPressed = false;
                 dragging = false;
-                if (!editMode) {
+                if (!editMode && locked) {
                     handler.postDelayed(longPressRunnable, longPressTimeout);
                 }
-                // In edit mode, intercept to allow dragging
-                return editMode;
+                // Intercept in edit mode or when unlocked (global edit)
+                return editMode || !locked;
             case MotionEvent.ACTION_MOVE:
                 if (editMode || dragging || longPressed) {
                     return true;
@@ -206,12 +262,33 @@ public class WidgetFrame extends FrameLayout {
         return false;
     }
 
+    private void centerOnScreen() {
+        ViewGroup parent = (ViewGroup) getParent();
+        if (parent == null) return;
+        int parentW = parent.getWidth();
+        setX((parentW - getWidth()) / 2f);
+        if (listener != null) listener.onDragEnd(this);
+        exitEditMode();
+    }
+
     private boolean isTouchOnControl(MotionEvent ev) {
         float x = ev.getX();
         float y = ev.getY();
         if (removeButton.getVisibility() == VISIBLE) {
             if (x >= removeButton.getLeft() && x <= removeButton.getRight()
                     && y >= removeButton.getTop() && y <= removeButton.getBottom()) {
+                return true;
+            }
+        }
+        if (centerButton.getVisibility() == VISIBLE) {
+            if (x >= centerButton.getLeft() && x <= centerButton.getRight()
+                    && y >= centerButton.getTop() && y <= centerButton.getBottom()) {
+                return true;
+            }
+        }
+        if (editButton.getVisibility() == VISIBLE) {
+            if (x >= editButton.getLeft() && x <= editButton.getRight()
+                    && y >= editButton.getTop() && y <= editButton.getBottom()) {
                 return true;
             }
         }

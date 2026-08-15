@@ -1,4 +1,4 @@
-package com.example.launcher.metric;
+package pl.net.xtech.launcher.metric;
 
 import org.json.JSONObject;
 
@@ -57,6 +57,7 @@ public class MetricServer extends NanoHTTPD {
                         : obj.optLong("t", System.currentTimeMillis());
 
                 Metric metric = new Metric(id, name, value, unit, timestamp);
+                EventLog.log("HTTP", "POST metric " + id + "=" + value);
                 synchronized (metrics) {
                     metrics.put(id, metric);
                 }

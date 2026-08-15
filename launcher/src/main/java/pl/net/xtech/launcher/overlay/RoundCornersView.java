@@ -1,4 +1,4 @@
-package com.example.launcher.overlay;
+package pl.net.xtech.launcher.overlay;
 
 import android.content.Context;
 import android.graphics.Canvas;

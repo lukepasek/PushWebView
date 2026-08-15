@@ -1,4 +1,4 @@
-package com.example.launcher.metric;
+package pl.net.xtech.launcher.metric;
 
 public class Metric {
     public final String id;

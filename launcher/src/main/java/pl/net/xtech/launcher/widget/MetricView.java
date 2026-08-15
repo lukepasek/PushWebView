@@ -1,4 +1,4 @@
-package com.example.launcher.widget;
+package pl.net.xtech.launcher.widget;
 
 import android.content.Context;
 import android.graphics.Color;
@@ -16,6 +16,10 @@ public class MetricView extends LinearLayout {
     private final TextView unitView;
 
     public MetricView(Context context, String metricId, String name, String value, String unit) {
+        this(context, metricId, name, value, unit, true);
+    }
+
+    public MetricView(Context context, String metricId, String name, String value, String unit, boolean drawBackground) {
         super(context);
         this.metricId = metricId;
 
@@ -25,11 +29,13 @@ public class MetricView extends LinearLayout {
         int pad = (int) (8 * density);
         setPadding(pad, pad, pad, pad);
 
-        GradientDrawable bg = new GradientDrawable();
-        bg.setCornerRadius(12 * density);
-        bg.setColor(0x55000000);
-        bg.setStroke((int) (1 * density), 0x66FFFFFF);
-        setBackground(bg);
+        if (drawBackground) {
+            GradientDrawable bg = new GradientDrawable();
+            bg.setCornerRadius(12 * density);
+            bg.setColor(0x55000000);
+            bg.setStroke((int) (1 * density), 0x66FFFFFF);
+            setBackground(bg);
+        }
 
         nameView = new TextView(context);
         nameView.setTextColor(0xAAFFFFFF);
@@ -39,24 +45,31 @@ public class MetricView extends LinearLayout {
         nameView.setText(name);
         addView(nameView);
 
+        LinearLayout valueRow = new LinearLayout(context);
+        valueRow.setOrientation(HORIZONTAL);
+        valueRow.setGravity(Gravity.CENTER | Gravity.BOTTOM);
+        LayoutParams rowLp = new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT);
+        rowLp.topMargin = (int) (2 * density);
+        valueRow.setLayoutParams(rowLp);
+
         valueView = new TextView(context);
         valueView.setTextColor(Color.WHITE);
         valueView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 18);
-        valueView.setGravity(Gravity.CENTER);
         valueView.setSingleLine(true);
         valueView.setText(value);
-        LayoutParams valueLp = new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT);
-        valueLp.topMargin = (int) (2 * density);
-        valueView.setLayoutParams(valueLp);
-        addView(valueView);
+        valueRow.addView(valueView);
 
         unitView = new TextView(context);
         unitView.setTextColor(0x99FFFFFF);
-        unitView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 9);
-        unitView.setGravity(Gravity.CENTER);
+        unitView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
         unitView.setSingleLine(true);
         unitView.setText(unit);
-        addView(unitView);
+        LayoutParams unitLp = new LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT);
+        unitLp.leftMargin = (int) (3 * density);
+        unitView.setLayoutParams(unitLp);
+        valueRow.addView(unitView);
+
+        addView(valueRow);
     }
 
     public String getMetricId() {

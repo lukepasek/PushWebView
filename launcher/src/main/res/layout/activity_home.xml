@@ -3,7 +3,7 @@
     android:id="@+id/rootLayout"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@android:color/black">
+    android:background="@android:color/transparent">
 
     <!-- Background wallpaper -->
     <ImageView
@@ -12,38 +12,6 @@
         android:layout_height="match_parent"
         android:scaleType="centerCrop"
         android:contentDescription="@string/background_desc" />
-
-    <!-- Clock -->
-    <TextClock
-        android:id="@+id/clockView"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_gravity="top|center_horizontal"
-        android:layout_marginTop="48dp"
-        android:textColor="@android:color/white"
-        android:textSize="64sp"
-        android:fontFamily="sans-serif-light"
-        android:format12Hour="hh:mm"
-        android:format24Hour="HH:mm" />
-
-    <!-- Date and weekday -->
-    <TextClock
-        android:id="@+id/dateView"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_gravity="top|center_horizontal"
-        android:layout_marginTop="120dp"
-        android:textColor="@android:color/white"
-        android:textSize="20sp"
-        android:fontFamily="sans-serif-light"
-        android:format12Hour="EEEE, MMM d"
-        android:format24Hour="EEEE, MMM d" />
-
-    <!-- Media playback controls -->
-    <include layout="@layout/media_controls"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_gravity="center" />
 
     <!-- Widget area (free positioning, full screen) -->
     <FrameLayout

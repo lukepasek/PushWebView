@@ -1,4 +1,4 @@
-package com.example.launcher.widget;
+package pl.net.xtech.launcher.widget;
 
 import android.content.Context;
 import android.graphics.Canvas;
@@ -89,16 +89,20 @@ public class SquigglySeekBar extends View {
         float drawWidth = w - padding * 2;
         float thumbX = padding + drawWidth * progress;
 
-        // Draw played portion (squiggly)
+        // Draw played portion (squiggly, anchored to start)
         path.reset();
         float x = padding;
         path.moveTo(x, cy);
+        float halfWave = waveLength / 2f;
+        int segIndex = 0;
         while (x < thumbX) {
-            float nextX = Math.min(x + waveLength / 2f, thumbX);
-            float ctrl = x + (nextX - x) / 2f;
-            float sign = ((int) ((x - padding + phaseOffset) / (waveLength / 2f)) % 2 == 0) ? -1f : 1f;
+            float segLen = Math.min(halfWave, thumbX - x);
+            float nextX = x + segLen;
+            float ctrl = x + segLen / 2f;
+            float sign = (segIndex % 2 == 0) ? -1f : 1f;
             path.quadTo(ctrl, cy + sign * waveAmplitude, nextX, cy);
             x = nextX;
+            segIndex++;
         }
         canvas.drawPath(path, wavePaintPlayed);
 
@@ -114,6 +118,7 @@ public class SquigglySeekBar extends View {
 
     @Override
     public boolean onTouchEvent(MotionEvent event) {
+        if (!isEnabled()) return false;
         float padding = waveAmplitude + 8;
         float drawWidth = getWidth() - padding * 2;
         switch (event.getAction()) {
