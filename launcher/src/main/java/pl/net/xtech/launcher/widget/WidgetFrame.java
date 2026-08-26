@@ -22,6 +22,12 @@ public class WidgetFrame extends FrameLayout {
     private float dX, dY;
     private boolean longPressed = false;
     private boolean dragging = false;
+    /**
+     * Set when the gesture in progress is the one that selected this widget. Releasing a tap
+     * on a selected widget deselects it, and without this the long-press that selects would
+     * be undone by its own release.
+     */
+    private boolean selectedThisGesture = false;
     private boolean editMode = false;
     private boolean locked = true;
     private final int touchSlop;
@@ -41,6 +47,7 @@ public class WidgetFrame extends FrameLayout {
     private final Runnable longPressRunnable = () -> {
         if (locked) return;
         longPressed = true;
+        selectedThisGesture = true;
         MotionEvent cancel = MotionEvent.obtain(0, 0, MotionEvent.ACTION_CANCEL, 0, 0, 0);
         for (int i = 0; i < getChildCount(); i++) {
             getChildAt(i).dispatchTouchEvent(cancel);
@@ -239,7 +246,10 @@ public class WidgetFrame extends FrameLayout {
                 dY = getY() - ev.getRawY();
                 longPressed = false;
                 dragging = false;
-                if (!editMode && locked) {
+                selectedThisGesture = false;
+                // Only arm the select-on-long-press when global edit is on. Scheduling
+                // it while locked was dead: longPressRunnable bails on `locked`.
+                if (!editMode && !locked) {
                     handler.postDelayed(longPressRunnable, longPressTimeout);
                 }
                 // Intercept in edit mode or when unlocked (global edit)
@@ -311,6 +321,10 @@ public class WidgetFrame extends FrameLayout {
                 downY = ev.getRawY();
                 dX = getX() - ev.getRawX();
                 dY = getY() - ev.getRawY();
+                // Reset here as well as in onInterceptTouchEvent: a child that has called
+                // requestDisallowInterceptTouchEvent skips interception entirely, and the
+                // down still has to arrive with a clean gesture state.
+                selectedThisGesture = false;
                 return true;
             case MotionEvent.ACTION_MOVE:
                 if (editMode || longPressed) {
@@ -332,8 +346,22 @@ public class WidgetFrame extends FrameLayout {
                     if (listener != null) listener.onDragEnd(this);
                     return true;
                 }
+                // A cancelled gesture leaves the selection as it was, neither selecting nor
+                // deselecting -- the touch went somewhere else, so it expressed no intent.
+                if (ev.getAction() != MotionEvent.ACTION_UP) break;
                 if (editMode) {
-                    exitEditMode();
+                    // Tapping an already-selected widget deselects it. Holding one past the
+                    // long-press timeout selects it from longPressRunnable mid-gesture, and
+                    // that release must not immediately undo the selection: before this
+                    // check it did, so selecting only stuck if the widget was dragged far
+                    // enough to leave through the branch above.
+                    if (!selectedThisGesture) exitEditMode();
+                    return true;
+                }
+                // Short tap selects while global edit is on.
+                if (!locked) {
+                    enterEditMode();
+                    selectedThisGesture = true;
                     return true;
                 }
                 break;

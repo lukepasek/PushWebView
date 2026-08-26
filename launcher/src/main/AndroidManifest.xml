@@ -8,6 +8,13 @@
     <uses-permission android:name="android.permission.APPWIDGET_LIST" />
     <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <!--
+        Android 14 requires the permission matching a foreground service's declared type.
+        specialUse covers ResidentService, whose only purpose is keeping the home screen's
+        process resident; POST_NOTIFICATIONS is deliberately not requested, which leaves the
+        service foreground but its notification suppressed.
+    -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
     <uses-permission android:name="android.permission.QUERY_ALL_PACKAGES" />
     <uses-permission android:name="android.permission.SET_WALLPAPER" />
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
@@ -17,18 +24,109 @@
     <uses-permission android:name="android.permission.REBOOT" />
     <uses-permission android:name="android.permission.INTERNET" />
 
-    <application>
+    <!--
+        WiFi state, for the WiFi and Hotspot shortcuts. All three are install-time permissions,
+        so they are granted on install with nothing to request at runtime.
 
-        <!-- Home / Launcher activity -->
+        The first two are what the existing shortcuts already needed and never declared:
+        isWifiEnabled() throws SecurityException without ACCESS_WIFI_STATE and setWifiEnabled()
+        without CHANGE_WIFI_STATE, so a WiFi button was a crash waiting for someone to add one.
+        ACCESS_NETWORK_STATE covers the ConnectivityManager queries.
+
+        Deliberately not declared: WRITE_SETTINGS and TETHER_PRIVILEGED. Starting tethering from
+        an app needs ConnectivityManager.startTethering or TetheringManager, both @SystemApi and
+        behind the non-SDK blocklist, and this module is a normally installed, debug-signed app
+        rather than a privileged one, so neither permission could authorise anything. The
+        Hotspot shortcut opens the tethering screen instead.
+    -->
+    <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
+    <uses-permission android:name="android.permission.CHANGE_WIFI_STATE" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+
+    <!--
+        Bluetooth, for the BLE serial metric source.
+
+        The permission model changed at Android 12, so both sets are declared and each is capped
+        to the range where it applies. Before 12, BLUETOOTH and BLUETOOTH_ADMIN are install-time
+        permissions and a scan additionally needs a location permission, because the set of
+        beacons in range implies where you are; ACCESS_FINE_LOCATION is already requested above
+        for the GPS metrics, so nothing extra is needed for that.
+
+        From 12, BLUETOOTH_SCAN and BLUETOOTH_CONNECT are runtime permissions requested by the
+        scan screen. neverForLocation on the scan is what lets it be granted without dragging
+        the location permission in with it: this app looks for one known peripheral by UUID and
+        derives nothing positional from what it sees.
+    -->
+    <uses-permission android:name="android.permission.BLUETOOTH"
+        android:maxSdkVersion="30" />
+    <uses-permission android:name="android.permission.BLUETOOTH_ADMIN"
+        android:maxSdkVersion="30" />
+    <uses-permission android:name="android.permission.BLUETOOTH_SCAN"
+        android:usesPermissionFlags="neverForLocation" />
+    <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
+
+    <!-- Optional so the launcher still installs on a unit with no BLE radio. -->
+    <uses-feature
+        android:name="android.hardware.bluetooth_le"
+        android:required="false" />
+
+    <!--
+        Deliberately opted in, as an experiment with a one line revert.
+
+        Back has exactly two delivery routes and they are mutually exclusive. Off, it arrives
+        as a KeyEvent and dispatchKeyEvent swallows it. On, it arrives through the predictive
+        dispatcher as an OnBackInvokedCallback and no KeyEvent is dispatched at all.
+
+        Off was tested for seventeen minutes across five task removals and produced no BACK
+        key, no onBackPressed, nothing. This ROM's logcat shows WindowOnBackDispatcher active
+        with a registered callback, so the callback route is the one that has never been
+        observed. HomeActivity registers its own at PRIORITY_OVERLAY to catch and swallow it.
+    -->
+    <application
+        android:name=".LauncherApp"
+        android:enableOnBackInvokedCallback="true">
+
+        <!--
+            Home / Launcher activity.
+
+            configChanges lists all 18 flags the API 34 attr defines, not just the display
+            ones. An undeclared config change destroys and recreates the activity, and two of
+            the ones that were missing fire on this hardware in normal use: mcc/mnc when the
+            modem registers on a network, and touchscreen when a projection stack attaches or
+            drops its own touch device. Both look exactly like a spontaneous restart. Nothing
+            on this screen varies by configuration (the layout is absolute and the orientation
+            is pinned), so there is nothing any of them needs to rebuild.
+
+            The task flags below are the set AOSP's own Launcher3 ships, arrived at from a log
+            showing the old set failing: with singleInstance plus an empty taskAffinity, each
+            HOME intent built a new task (363, then 367, then 368) and finished the previous
+            instance instead of delivering onNewIntent to it. That is the restart.
+
+            singleTask still permits only one instance of this activity, and unlike
+            singleInstance it lets Settings, Metrics and the widget picker share the task,
+            which is also what makes startActivityForResult work: a singleInstance activity
+            cannot hold a child, so the widget bind and configure results came straight back
+            as RESULT_CANCELED.
+
+            clearTaskOnLaunch earns its place again under singleTask, where the task really
+            can hold activities above the root: a HOME press now drops back to the home screen
+            rather than to whatever settings page was left open. alwaysRetainTaskState is gone
+            because it contradicts that, and taskAffinity is gone because it is the attribute
+            the log implicates.
+
+            excludeFromRecents stays absent: a task kept out of recents is one the system
+            treats as disposable and may trim once it leaves the foreground, and the home task
+            is already hidden from recents without asking.
+        -->
         <activity
             android:name=".HomeActivity"
             android:exported="true"
             android:label="@string/launcher_app_name"
-            android:launchMode="singleInstance"
-            android:stateNotNeeded="true"
+            android:launchMode="singleTask"
             android:clearTaskOnLaunch="true"
-            android:excludeFromRecents="true"
+            android:stateNotNeeded="true"
             android:screenOrientation="portrait"
+            android:configChanges="mcc|mnc|locale|touchscreen|keyboard|keyboardHidden|navigation|orientation|screenLayout|uiMode|screenSize|smallestScreenSize|density|layoutDirection|colorMode|grammaticalGender|fontScale|fontWeightAdjustment"
             android:theme="@style/Theme.Launcher">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
@@ -58,10 +156,27 @@
             android:label="@string/all_metrics_title"
             android:theme="@style/Theme.Launcher" />
 
+        <!--
+            BLE serial metric source. Three screens reached from Settings: device scan and
+            pairing, source configuration, and the field mapping editor. All on the Settings
+            theme, since that is the context they are entered from.
+        -->
         <activity
-            android:name=".metric.EventLogActivity"
+            android:name=".ble.BleScanActivity"
             android:exported="false"
-            android:label="@string/event_log_title"
+            android:label="@string/ble_scan_title"
+            android:theme="@style/Theme.Launcher.Settings" />
+
+        <activity
+            android:name=".ble.BleSourceActivity"
+            android:exported="false"
+            android:label="@string/ble_source_title"
+            android:theme="@style/Theme.Launcher.Settings" />
+
+        <activity
+            android:name=".ble.BleMappingActivity"
+            android:exported="false"
+            android:label="@string/ble_mapping_title"
             android:theme="@style/Theme.Launcher.Settings" />
 
         <!-- Notification listener for media session access -->
@@ -78,6 +193,36 @@
         <service
             android:name=".overlay.RoundCornersService"
             android:exported="false" />
+
+        <!-- Keeps the launcher process resident against the low memory killer -->
+        <service
+            android:name=".service.ResidentService"
+            android:exported="false"
+            android:foregroundServiceType="specialUse">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="Keeps the vehicle home screen resident so it is never rebuilt
+                    while the vehicle is in use" />
+        </service>
+
+        <!--
+            Hands exported log files to whatever app the user picks, Drive included. A share
+            target is a different UID, so a file:// URI would be rejected outright from
+            Android 7 on; a content:// URI from here carries a per-launch read grant instead.
+
+            The authority is derived from applicationId rather than the namespace, because two
+            packages may not claim the same authority and the launcher and the webview app are
+            built from the same source tree.
+        -->
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.logs"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/file_paths" />
+        </provider>
 
         <service
             android:name=".service.VoiceKeyService"

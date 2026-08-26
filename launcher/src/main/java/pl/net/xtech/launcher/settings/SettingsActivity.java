@@ -65,6 +65,8 @@ public class SettingsActivity extends AppCompatActivity {
     private static final String KEY_DRAW_OWN_BG = "draw_own_bg";
     private static final String KEY_SYNC_WALLPAPER = "sync_system_wallpaper";
     private static final String KEY_BUTTON_BACKGROUND = "button_background";
+    private static final String KEY_BUTTON_LABEL = "button_label";
+    private static final String KEY_MOUSE_SENSITIVITY = "mouse_sensitivity";
     private static final String BG_FILENAME = "launcher_background.jpg";
     private static final int PERMISSION_REQUEST_CODE = 200;
 
@@ -82,6 +84,8 @@ public class SettingsActivity extends AppCompatActivity {
     private SeekBar cornerRadiusSeekBar;
     private TextView cornerRadiusLabel;
     private SeekBar buttonSizeSeekBar;
+    private SeekBar mouseSensitivitySeekBar;
+    private TextView mouseSensitivityLabel;
     private TextView buttonSizeLabel;
     private SeekBar clockDateGapSeekBar;
     private TextView clockDateGapLabel;
@@ -94,6 +98,7 @@ public class SettingsActivity extends AppCompatActivity {
     private SwitchMaterial drawOwnBgSwitch;
     private SwitchMaterial syncWallpaperSwitch;
     private SwitchMaterial buttonBackgroundSwitch;
+    private SwitchMaterial buttonLabelSwitch;
     private SharedPreferences prefs;
 
     private static final String[] FONT_LIST = {
@@ -130,6 +135,8 @@ public class SettingsActivity extends AppCompatActivity {
         cornerRadiusSeekBar = findViewById(R.id.cornerRadiusSeekBar);
         cornerRadiusLabel = findViewById(R.id.cornerRadiusLabel);
         buttonSizeSeekBar = findViewById(R.id.buttonSizeSeekBar);
+        mouseSensitivitySeekBar = findViewById(R.id.mouseSensitivitySeekBar);
+        mouseSensitivityLabel = findViewById(R.id.mouseSensitivityLabel);
         buttonSizeLabel = findViewById(R.id.buttonSizeLabel);
         clockDateGapSeekBar = findViewById(R.id.clockDateGapSeekBar);
         clockDateGapLabel = findViewById(R.id.clockDateGapLabel);
@@ -142,6 +149,7 @@ public class SettingsActivity extends AppCompatActivity {
         drawOwnBgSwitch = findViewById(R.id.drawOwnBgSwitch);
         syncWallpaperSwitch = findViewById(R.id.syncWallpaperSwitch);
         buttonBackgroundSwitch = findViewById(R.id.buttonBackgroundSwitch);
+        buttonLabelSwitch = findViewById(R.id.buttonLabelSwitch);
         Button pickBgButton = findViewById(R.id.pickBackgroundButton);
         Button removeBgButton = findViewById(R.id.removeBackgroundButton);
 
@@ -157,6 +165,8 @@ public class SettingsActivity extends AppCompatActivity {
         findViewById(R.id.setDefaultLauncherButton).setOnClickListener(v -> setAsDefaultLauncher());
         findViewById(R.id.openAndroidSettingsButton).setOnClickListener(v ->
                 startActivity(new Intent(Settings.ACTION_SETTINGS)));
+        findViewById(R.id.bleSourceButton).setOnClickListener(v -> startActivity(
+                new Intent(this, pl.net.xtech.launcher.ble.BleSourceActivity.class)));
 
         TextWatcher autoSave = new TextWatcher() {
             @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
@@ -173,6 +183,7 @@ public class SettingsActivity extends AppCompatActivity {
         drawOwnBgSwitch.setOnCheckedChangeListener((b, checked) -> saveSettings());
         syncWallpaperSwitch.setOnCheckedChangeListener((b, checked) -> saveSettings());
         buttonBackgroundSwitch.setOnCheckedChangeListener((b, checked) -> saveSettings());
+        buttonLabelSwitch.setOnCheckedChangeListener((b, checked) -> saveSettings());
         roundCornersSwitch.setOnCheckedChangeListener((b, checked) -> saveSettings());
         dateFormatEdit.addTextChangedListener(autoSave);
 
@@ -187,6 +198,7 @@ public class SettingsActivity extends AppCompatActivity {
         clockSizeSeekBar.setOnSeekBarChangeListener(sliderSave);
         clockDateGapSeekBar.setOnSeekBarChangeListener(sliderSave);
         buttonSizeSeekBar.setOnSeekBarChangeListener(sliderSave);
+        mouseSensitivitySeekBar.setOnSeekBarChangeListener(sliderSave);
         cornerRadiusSeekBar.setOnSeekBarChangeListener(sliderSave);
         mediaIconSizeSeekBar.setOnSeekBarChangeListener(sliderSave);
 
@@ -198,10 +210,19 @@ public class SettingsActivity extends AppCompatActivity {
         });
     }
 
+    /**
+     * The sensitivity slider's value, floored at 1. android:min would need API 26, so
+     * the bar runs from 0 and the floor is applied here, the way button size does it.
+     */
+    private int mouseSensitivity() {
+        return Math.max(1, mouseSensitivitySeekBar.getProgress());
+    }
+
     private void updateSliderLabels() {
         clockSizeLabel.setText("Font size: " + Math.max(8, clockSizeSeekBar.getProgress()) + " sp");
         clockDateGapLabel.setText("Gap: " + clockDateGapSeekBar.getProgress() + " dp");
         buttonSizeLabel.setText("Button size: " + Math.max(32, buttonSizeSeekBar.getProgress()) + " dp");
+        mouseSensitivityLabel.setText("Touchpad sensitivity: " + mouseSensitivity() + " of 10");
         cornerRadiusLabel.setText("Corner radius: " + cornerRadiusSeekBar.getProgress() + " dp");
         mediaIconSizeLabel.setText("Media buttons: " + Math.max(20, mediaIconSizeSeekBar.getProgress()) + " dp");
     }
@@ -233,6 +254,7 @@ public class SettingsActivity extends AppCompatActivity {
         roundCornersSwitch.setChecked(prefs.getBoolean(KEY_ROUND_CORNERS, false));
         cornerRadiusSeekBar.setProgress((int) prefs.getFloat(KEY_CORNER_RADIUS, 20f));
         buttonSizeSeekBar.setProgress((int) prefs.getFloat(KEY_BUTTON_SIZE, 72f));
+        mouseSensitivitySeekBar.setProgress(prefs.getInt(KEY_MOUSE_SENSITIVITY, 5));
         clockDateGapSeekBar.setProgress((int) prefs.getFloat(KEY_CLOCK_DATE_GAP, 8f));
         mediaIconSizeSeekBar.setProgress((int) prefs.getFloat(KEY_MEDIA_ICON_SIZE, 36f));
         metricBackgroundSwitch.setChecked(prefs.getBoolean(KEY_METRIC_BACKGROUND, true));
@@ -242,6 +264,7 @@ public class SettingsActivity extends AppCompatActivity {
         drawOwnBgSwitch.setChecked(prefs.getBoolean(KEY_DRAW_OWN_BG, false));
         syncWallpaperSwitch.setChecked(prefs.getBoolean(KEY_SYNC_WALLPAPER, true));
         buttonBackgroundSwitch.setChecked(prefs.getBoolean(KEY_BUTTON_BACKGROUND, true));
+        buttonLabelSwitch.setChecked(prefs.getBoolean(KEY_BUTTON_LABEL, true));
         updateSliderLabels();
     }
 
@@ -348,6 +371,7 @@ public class SettingsActivity extends AppCompatActivity {
         boolean roundCorners = roundCornersSwitch.isChecked();
         float cornerRadius = cornerRadiusSeekBar.getProgress();
         float buttonSize = Math.max(32, buttonSizeSeekBar.getProgress());
+        int mouseSens = mouseSensitivity();
         float clockDateGap = clockDateGapSeekBar.getProgress();
         float mediaIconSize = Math.max(20, mediaIconSizeSeekBar.getProgress());
         boolean metricBackground = metricBackgroundSwitch.isChecked();
@@ -357,6 +381,7 @@ public class SettingsActivity extends AppCompatActivity {
         boolean drawOwnBg = drawOwnBgSwitch.isChecked();
         boolean syncWallpaper = syncWallpaperSwitch.isChecked();
         boolean buttonBg = buttonBackgroundSwitch.isChecked();
+        boolean buttonLabel = buttonLabelSwitch.isChecked();
         prefs.edit()
                 .putBoolean(KEY_SHOW_CLOCK, showClock)
                 .putString(KEY_CLOCK_FORMAT, "hh:mm")
@@ -378,6 +403,8 @@ public class SettingsActivity extends AppCompatActivity {
                 .putBoolean(KEY_DRAW_OWN_BG, drawOwnBg)
                 .putBoolean(KEY_SYNC_WALLPAPER, syncWallpaper)
                 .putBoolean(KEY_BUTTON_BACKGROUND, buttonBg)
+                .putBoolean(KEY_BUTTON_LABEL, buttonLabel)
+                .putInt(KEY_MOUSE_SENSITIVITY, mouseSens)
                 .apply();
 
         applyRoundCornersOverlay(roundCorners);

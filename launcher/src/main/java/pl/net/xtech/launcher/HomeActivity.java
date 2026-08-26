@@ -63,6 +63,7 @@ import org.json.JSONException;
 import org.json.JSONObject;
 
 import pl.net.xtech.launcher.metric.EventLog;
+import pl.net.xtech.launcher.metric.InputDiagnostics;
 
 public class HomeActivity extends AppCompatActivity {
 
@@ -96,8 +97,120 @@ public class HomeActivity extends AppCompatActivity {
     private static final String KEY_LAST_MEDIA_PACKAGE = "last_media_package";
     private static final String KEY_DRAW_OWN_BG = "draw_own_bg";
     private static final String KEY_BUTTON_BACKGROUND = "button_background";
+    private static final String KEY_BUTTON_LABEL = "button_label";
+    private static final String KEY_MOUSE_SENSITIVITY = "mouse_sensitivity";
     private static final String KEY_SYNC_WALLPAPER = "sync_system_wallpaper";
+    private static final String KEY_START_COUNT = "start_count";
+    private static final String KEY_LAST_START_UPTIME = "last_start_uptime";
+
+    // Snapshot of what was on screen when the app last went away, so it can come back
+    // looking the same instead of rebuilding from defaults and then catching up.
+    private static final String KEY_SNAP_BUTTONS_VISIBLE = "snap_buttons_visible";
+    private static final String KEY_SNAP_METRICS_VISIBLE = "snap_metrics_visible";
+    private static final String KEY_SNAP_MEDIA_TITLE = "snap_media_title";
+    private static final String KEY_SNAP_MEDIA_ARTIST = "snap_media_artist";
+    private static final String KEY_SNAP_MEDIA_POSITION = "snap_media_position";
+    private static final String KEY_SNAP_MEDIA_DURATION = "snap_media_duration";
+    private static final String KEY_SNAP_MEDIA_PLAYING = "snap_media_playing";
+    private static final String MEDIA_ART_CACHE = "media_art.png";
+
+    /**
+     * Current visibility of the two hideable groups. Kept as fields rather than read back off
+     * the children at save time, because a group mid-fade is neither visible nor hidden and
+     * the snapshot needs the intent, not the frame it happened to be on.
+     */
+    private boolean buttonsVisible = true;
+    private boolean metricsVisible = true;
+
+    /**
+     * Set once a live media session has supplied artwork. The cached art loads off the disk
+     * asynchronously and must not paint over the real thing if the session wins the race.
+     */
+    private boolean liveMediaArtApplied = false;
+
+    /** Metadata the cached artwork belongs to, so it is only rewritten when the track does. */
+    private String cachedArtKey = null;
     private static final int METRIC_SERVER_PORT = 8087;
+    /** Alpha for the stand-in app icon shown when there is no album art (0-255). */
+    private static final int MEDIA_ART_PLACEHOLDER_ALPHA = 90;
+
+    /**
+     * Counts activity instances within one process. EventLog's backing list is static,
+     * so it is wiped when the process dies -- which means several onCreate entries in a
+     * single log are always separate instances sharing a pid, and the pid alone cannot
+     * tell them apart. Format is pid.instance, e.g. app=4821.2.
+     */
+    private static final java.util.concurrent.atomic.AtomicInteger INSTANCE_SEQ =
+            new java.util.concurrent.atomic.AtomicInteger();
+    private final String appId = android.os.Process.myPid()
+            + "." + INSTANCE_SEQ.incrementAndGet();
+
+    private void logLifecycle(String message) {
+        EventLog.log("LIFECYCLE", "app=" + appId + " " + message);
+    }
+
+    /**
+     * Set when onCreate bailed out because this instance was not its task's root. Everything
+     * onDestroy releases is created after that check, so it has nothing to undo.
+     */
+    private boolean finishedAsDuplicate = false;
+
+    /**
+     * Logs which tasks this app currently owns. A launcher that is behaving holds exactly one,
+     * and its id stays the same across a home press; a fresh id on every press is the system
+     * building a new task instead of reusing the live instance.
+     */
+    private void logTaskState() {
+        android.app.ActivityManager am =
+                (android.app.ActivityManager) getSystemService(ACTIVITY_SERVICE);
+        if (am == null) return;
+        try {
+            java.util.List<android.app.ActivityManager.AppTask> tasks = am.getAppTasks();
+            StringBuilder sb = new StringBuilder("app tasks: " + tasks.size());
+            for (android.app.ActivityManager.AppTask task : tasks) {
+                android.app.ActivityManager.RecentTaskInfo info = task.getTaskInfo();
+                if (info == null) continue;
+                // RecentTaskInfo.id is declared on the class itself and reads on any level.
+                // taskId, baseIntent and the rest are inherited from TaskInfo, which the
+                // platform has only from API 29, so they stay behind the gate below.
+                sb.append(" [id=").append(info.id);
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                    sb.append(Api29.describe(info));
+                }
+                sb.append(']');
+            }
+            logLifecycle(sb.toString());
+        } catch (RuntimeException e) {
+            logLifecycle("app tasks unavailable: " + e);
+        }
+    }
+
+    /** Isolates every reference to TaskInfo, a class that does not exist before API 29. */
+    private static final class Api29 {
+        static String describe(android.app.ActivityManager.RecentTaskInfo info) {
+            StringBuilder sb = new StringBuilder();
+            sb.append(" taskId=").append(info.taskId)
+                    .append(" activities=").append(info.numActivities);
+            if (info.topActivity != null) {
+                sb.append(" top=").append(info.topActivity.getShortClassName());
+            }
+            if (info.baseIntent != null && info.baseIntent.getComponent() != null) {
+                sb.append(" base=").append(info.baseIntent.getComponent().getShortClassName());
+            }
+            return sb.toString();
+        }
+    }
+
+    /**
+     * Whether the home screen is the resumed activity. Read by VoiceKeyService, which runs
+     * in this process and needs it to decide whether a BACK or HOME key still has anywhere
+     * to go before it swallows one.
+     */
+    private static volatile boolean foreground;
+
+    public static boolean isForeground() {
+        return foreground;
+    }
 
     private ImageView backgroundImageView;
     private TextClock clockView;
@@ -115,12 +228,37 @@ public class HomeActivity extends AppCompatActivity {
     private Handler handler;
     private boolean editLocked = true;
     private ImageButton lockButton;
+
+    // Floating action stack, bottom-right: lock button, then "+" above it, then the
+    // expanded add-actions above that. Shared so the three stay vertically aligned.
+    private static final int FAB_SIZE_DP = 60;
+    private static final int FAB_MINI_SIZE_DP = 48;
+    private static final int FAB_MARGIN_DP = 16;
+    private static final int FAB_GAP_DP = 12;
+    // Stack order, bottom to top. The "+" is topmost so its expanded menu, which
+    // opens directly above it, does not cover the other buttons.
+    private static final int FAB_SLOT_LOCK = 0;
+    private static final int FAB_SLOT_SETTINGS = 1;
+    private static final int FAB_SLOT_ADD = 2;
+    private ImageButton settingsButton;
+    private ImageButton addButton;
+    private LinearLayout addMenu;
+    private boolean addMenuOpen = false;
     private final ExecutorService executor = Executors.newSingleThreadExecutor();
     private boolean flingHandled = false;
 
     private View focusedWidget = null;
     private View focusHighlight = null;
     private static final long FOCUS_AUTO_HIDE_MS = 5000;
+    /**
+     * How long the highlight stays on a media transport button.
+     *
+     * Longer than the general case because the media controls are the one group that gets used
+     * as a group: skip, then skip again, then pause. Five seconds meant the highlight lapsed
+     * between presses and the next direction key was spent bringing it back rather than moving
+     * it, so a two-button journey took three presses.
+     */
+    private static final long FOCUS_AUTO_HIDE_MEDIA_MS = 20000;
     private final Runnable hideFocusRunnable = () -> {
         if (focusHighlight != null && focusHighlight.getVisibility() == View.VISIBLE) {
             focusHighlight.animate().alpha(0f).setDuration(300).withEndAction(() -> {
@@ -220,6 +358,8 @@ public class HomeActivity extends AppCompatActivity {
     private ImageButton btnRewind;
     private ImageButton btnFastForward;
     private MediaController activeMediaController;
+    /** Package of the session already reported to EventLog, to suppress duplicates. */
+    private String loggedMediaPackage;
     private MediaSessionManager mediaSessionManager;
     private boolean isPlaying = false;
 
@@ -311,10 +451,88 @@ public class HomeActivity extends AppCompatActivity {
     // Lifecycle
     // -------------------------------------------------------------------------
 
+    /**
+     * The registered predictive back callback, held as Object so no field on this class names
+     * an API 33 type: a field signature is resolved when the class loads, which would fail
+     * outright on an older platform rather than at the guarded call site.
+     */
+    private Object backInvokedCallback;
+
+    /**
+     * Claims back on the predictive route at overlay priority, above the default callback the
+     * Activity installs for itself. Whether the physical button arrives here at all is the
+     * open question: if it does, this records it and stops it; if it does not, the button is
+     * not producing a back gesture in any form this app can observe.
+     */
+    private void registerBackCallback() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return;
+        backInvokedCallback = Api33.register(this);
+        logLifecycle("back callback registered at overlay priority");
+    }
+
+    private void unregisterBackCallback() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return;
+        if (backInvokedCallback == null) return;
+        Api33.unregister(this, backInvokedCallback);
+        backInvokedCallback = null;
+    }
+
+    /** Isolates the API 33 back dispatcher types from the rest of the class. */
+    private static final class Api33 {
+        static Object register(HomeActivity activity) {
+            android.window.OnBackInvokedCallback callback =
+                    () -> activity.onBackGesture("onBackInvoked");
+            activity.getOnBackInvokedDispatcher().registerOnBackInvokedCallback(
+                    android.window.OnBackInvokedDispatcher.PRIORITY_OVERLAY, callback);
+            return callback;
+        }
+
+        static void unregister(HomeActivity activity, Object callback) {
+            activity.getOnBackInvokedDispatcher().unregisterOnBackInvokedCallback(
+                    (android.window.OnBackInvokedCallback) callback);
+        }
+    }
+
     @Override
     public void onBackPressed() {
-        // Launcher must not exit or restart on back press
-        moveTaskToBack(false);
+        // A launcher has nowhere to go back to, and moveTaskToBack() is not a safe no-op
+        // here: it pushes the home task behind whatever task is next, and the system's
+        // immediate re-launch of home reads on screen as a restart. Swallow the press --
+        // deliberately without calling super, which would finish the activity.
+        //
+        // Both back routes land in onBackGesture. Which one fires depends on
+        // enableOnBackInvokedCallback in the manifest and they are mutually exclusive, so
+        // sharing the handler is what keeps the two from drifting apart.
+        onBackGesture("onBackPressed");
+    }
+
+    /**
+     * What back does now that it no longer leaves the launcher: it puts away whatever the
+     * screen is showing.
+     *
+     * Only the groups whose autohide is switched on are touched. With autohide off, visible is
+     * the resting state the user chose, and back is not a request to change that -- it stays a
+     * swallowed no-op, as it was before. With autohide on, visible is a temporary reveal on a
+     * countdown, so back means dismiss it now rather than waiting out the ten seconds.
+     *
+     * Hide only, never a toggle. Back is pressed to get rid of something; making it also
+     * summon the buttons would mean the same gesture did opposite things depending on state
+     * the user cannot see the timer for.
+     */
+    private void onBackGesture(String route) {
+        SharedPreferences prefs = getSharedPreferences(PREFS_NAME, MODE_PRIVATE);
+        boolean hidButtons = false;
+        boolean hidMetrics = false;
+        if (buttonsVisible && prefs.getBoolean(KEY_AUTOHIDE_BUTTONS, false)) {
+            setButtonsVisible(false);
+            hidButtons = true;
+        }
+        if (metricsVisible && prefs.getBoolean(KEY_AUTOHIDE_METRICS, false)) {
+            setMetricsVisible(false);
+            hidMetrics = true;
+        }
+        logLifecycle(route + " swallowed, hid buttons=" + hidButtons
+                + " metrics=" + hidMetrics);
     }
 
     @Override
@@ -324,7 +542,7 @@ public class HomeActivity extends AppCompatActivity {
         if (code == android.view.KeyEvent.KEYCODE_BACK
                 || code == android.view.KeyEvent.KEYCODE_HOME) {
             if (event.getAction() == android.view.KeyEvent.ACTION_DOWN) {
-                EventLog.log("KEY", "down " + code);
+                logKey("down", event);
                 onMetricReceived(new Metric("last_key", "Last Key",
                         String.valueOf(code), "down", ts));
             }
@@ -337,16 +555,460 @@ public class HomeActivity extends AppCompatActivity {
             return true;
         }
         if (event.getAction() == android.view.KeyEvent.ACTION_DOWN) {
-            EventLog.log("KEY", "down " + code);
-            if (handleDpadKey(code)) return true;
+            logKey("down", event);
+            // The metric is set before handleDpadKey's early return so that a dpad press
+            // shows up in Last Key like every other key, rather than only in the log.
             onMetricReceived(new Metric("last_key", "Last Key",
                     String.valueOf(code), "down", ts));
+            if (handleDpadKey(code)) return true;
         } else if (event.getAction() == android.view.KeyEvent.ACTION_UP) {
-            EventLog.log("KEY", "up " + code);
+            logKey("up", event);
             onMetricReceived(new Metric("last_key", "Last Key",
                     String.valueOf(code), "up", ts));
+            // The release has to be swallowed too, and not doing so is why centre appeared to
+            // always pick the media artwork. Only the press was consumed above; the release
+            // went on to super.dispatchKeyEvent and reached the platform's own focus model,
+            // which this screen never uses and which therefore had nothing focused. A dpad key
+            // arriving there makes the platform assign focus to the first focusable view and
+            // deliver the activation to it, and that view is the artwork. The widget under the
+            // highlight had already been clicked correctly by the press: the artwork was a
+            // second, unrelated activation landing milliseconds later, which is why it looked
+            // like centre ignored the selection.
+            if (isNavigationKey(code)) return true;
         }
         return super.dispatchKeyEvent(event);
+    }
+
+    /** The keys handleDpadKey claims, so press and release are consumed as a pair. */
+    private static boolean isNavigationKey(int code) {
+        switch (code) {
+            case android.view.KeyEvent.KEYCODE_DPAD_LEFT:
+            case android.view.KeyEvent.KEYCODE_DPAD_RIGHT:
+            case android.view.KeyEvent.KEYCODE_DPAD_UP:
+            case android.view.KeyEvent.KEYCODE_DPAD_DOWN:
+            case android.view.KeyEvent.KEYCODE_DPAD_CENTER:
+            case android.view.KeyEvent.KEYCODE_ENTER:
+                return true;
+            default:
+                return false;
+        }
+    }
+
+    private void logKey(String action, android.view.KeyEvent event) {
+        int code = event.getKeyCode();
+        EventLog.log("KEY", action + " " + code
+                + " " + android.view.KeyEvent.keyCodeToString(code)
+                + " dev=" + InputDiagnostics.deviceLabel(event.getDeviceId())
+                + " src=" + InputDiagnostics.describeSources(event.getSource())
+                + " scan=" + event.getScanCode()
+                + " focus=" + viewName(getCurrentFocus()));
+    }
+
+    /**
+     * Generic motion events are where a dpad or rotary that is wired to an axis instead of a
+     * keycode shows up. Nothing here consumes them -- the point is only to make them visible,
+     * since a control that produces no key event produces no evidence at all otherwise.
+     */
+    @Override
+    public boolean dispatchGenericMotionEvent(android.view.MotionEvent event) {
+        logMotion("motion", event);
+        if (handleMouseAsDpad(event)) return true;
+        return super.dispatchGenericMotionEvent(event);
+    }
+
+    @Override
+    public boolean dispatchTrackballEvent(android.view.MotionEvent event) {
+        logMotion("trackball", event);
+        return super.dispatchTrackballEvent(event);
+    }
+
+    private String lastMotionLine;
+
+    private void logMotion(String label, android.view.MotionEvent event) {
+        String line = InputDiagnostics.describeMotion(label, event);
+        // A hat or joystick reports its full axis set continuously, so an unchanged line is
+        // the control sitting still and would bury everything else in the log.
+        if (line.equals(lastMotionLine)) return;
+        lastMotionLine = line;
+        EventLog.log("INPUT", line);
+    }
+
+    private android.hardware.input.InputManager inputManager;
+
+    private final android.hardware.input.InputManager.InputDeviceListener inputDeviceListener =
+            new android.hardware.input.InputManager.InputDeviceListener() {
+                @Override
+                public void onInputDeviceAdded(int deviceId) {
+                    EventLog.log("INPUT", "device added id=" + deviceId);
+                    InputDiagnostics.dumpDevices();
+                }
+
+                @Override
+                public void onInputDeviceRemoved(int deviceId) {
+                    EventLog.log("INPUT", "device removed id=" + deviceId);
+                }
+
+                @Override
+                public void onInputDeviceChanged(int deviceId) {
+                    EventLog.log("INPUT", "device changed id=" + deviceId);
+                    InputDiagnostics.dumpDevices();
+                }
+            };
+
+    /**
+     * Reports whether the key filtering service is actually running.
+     *
+     * Nothing here can start it: an accessibility service is bound by the system only once the
+     * user enables it, and ENABLED_ACCESSIBILITY_SERVICES is a Settings.Secure key no ordinary
+     * app can write. What this can do is state the answer plainly, so a missing service is a
+     * line in the log rather than something inferred from the absence of key events.
+     */
+    private void checkVoiceKeyService() {
+        String target = getPackageName() + "/"
+                + pl.net.xtech.launcher.service.VoiceKeyService.class.getName();
+        String enabled = android.provider.Settings.Secure.getString(getContentResolver(),
+                android.provider.Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES);
+        boolean listed = false;
+        if (enabled != null) {
+            for (String entry : enabled.split(":")) {
+                if (entry.equalsIgnoreCase(target)) {
+                    listed = true;
+                    break;
+                }
+            }
+        }
+        boolean running = pl.net.xtech.launcher.service.VoiceKeyService.isRunning();
+        android.view.accessibility.AccessibilityManager am =
+                (android.view.accessibility.AccessibilityManager)
+                        getSystemService(ACCESSIBILITY_SERVICE);
+        logLifecycle("voice key service enabled=" + listed + " running=" + running
+                + " accessibilityOn=" + (am != null && am.isEnabled()));
+        if (!listed) {
+            // Worth spelling out: on Android 13 and up a sideloaded app is blocked from being
+            // enabled here at all until restricted settings are allowed for it, so the toggle
+            // being greyed out is the expected symptom rather than a fault.
+            logLifecycle("voice key service NOT enabled, physical keys the platform"
+                    + " intercepts will not reach this app");
+        }
+    }
+
+    /**
+     * A control wired through the vehicle bus can appear only once that bus is awake, well
+     * after onCreate dumped the device list, and it may disappear again with the ignition.
+     */
+    private void registerInputDeviceListener() {
+        inputManager = (android.hardware.input.InputManager) getSystemService(INPUT_SERVICE);
+        if (inputManager != null) {
+            inputManager.registerInputDeviceListener(inputDeviceListener, handler);
+        }
+    }
+
+    /** Names the set bits of an ActivityInfo.CONFIG_* mask, as used by configChanges. */
+    private static String configFlagsToString(int flags) {
+        if (flags == 0) return "none";
+        StringBuilder sb = new StringBuilder();
+        int[] masks = {
+                android.content.pm.ActivityInfo.CONFIG_MCC,
+                android.content.pm.ActivityInfo.CONFIG_MNC,
+                android.content.pm.ActivityInfo.CONFIG_LOCALE,
+                android.content.pm.ActivityInfo.CONFIG_TOUCHSCREEN,
+                android.content.pm.ActivityInfo.CONFIG_KEYBOARD,
+                android.content.pm.ActivityInfo.CONFIG_KEYBOARD_HIDDEN,
+                android.content.pm.ActivityInfo.CONFIG_NAVIGATION,
+                android.content.pm.ActivityInfo.CONFIG_ORIENTATION,
+                android.content.pm.ActivityInfo.CONFIG_SCREEN_LAYOUT,
+                android.content.pm.ActivityInfo.CONFIG_UI_MODE,
+                android.content.pm.ActivityInfo.CONFIG_SCREEN_SIZE,
+                android.content.pm.ActivityInfo.CONFIG_SMALLEST_SCREEN_SIZE,
+                android.content.pm.ActivityInfo.CONFIG_DENSITY,
+                android.content.pm.ActivityInfo.CONFIG_LAYOUT_DIRECTION,
+                android.content.pm.ActivityInfo.CONFIG_COLOR_MODE,
+                android.content.pm.ActivityInfo.CONFIG_GRAMMATICAL_GENDER,
+                android.content.pm.ActivityInfo.CONFIG_FONT_SCALE,
+                android.content.pm.ActivityInfo.CONFIG_FONT_WEIGHT_ADJUSTMENT,
+        };
+        String[] names = {
+                "mcc", "mnc", "locale", "touchscreen", "keyboard", "keyboardHidden",
+                "navigation", "orientation", "screenLayout", "uiMode", "screenSize",
+                "smallestScreenSize", "density", "layoutDirection", "colorMode",
+                "grammaticalGender", "fontScale", "fontWeightAdjustment",
+        };
+        int described = 0;
+        for (int i = 0; i < masks.length; i++) {
+            if ((flags & masks[i]) == 0) continue;
+            if (sb.length() > 0) sb.append('+');
+            sb.append(names[i]);
+            described |= masks[i];
+        }
+        // Anything left over is a config this list does not name, so print it rather than
+        // report "none" for a change that really happened.
+        int rest = flags & ~described;
+        if (rest != 0) {
+            if (sb.length() > 0) sb.append('+');
+            sb.append("0x").append(Integer.toHexString(rest));
+        }
+        return sb.toString();
+    }
+
+    /** Class plus resource id name, so a focused view is identifiable in the log. */
+    private String viewName(View v) {
+        if (v == null) return "none";
+        String name = v.getClass().getSimpleName();
+        if (v.getId() != View.NO_ID) {
+            try {
+                name += "/" + getResources().getResourceEntryName(v.getId());
+            } catch (android.content.res.Resources.NotFoundException ignored) {
+            }
+        }
+        return name;
+    }
+
+    // -------------------------------------------------------------------------
+    // Touchpad (mouse source) to dpad conversion
+    // -------------------------------------------------------------------------
+
+    /** Accumulated pointer travel needed for one navigation step, at default sensitivity. */
+    private static final float MOUSE_STEP_DP = 32f;
+    /**
+     * Sensitivity scale for the touchpad-to-dpad mapping, 1 (coarsest) to 10 (finest), where
+     * the step distance is MOUSE_STEP_DP * DEFAULT / setting. The default is deliberately mid
+     * scale and deliberately the divisor as well, so an untouched install computes exactly the
+     * 32dp step this had before the setting existed.
+     */
+    public static final int MOUSE_SENSITIVITY_MIN = 1;
+    public static final int MOUSE_SENSITIVITY_MAX = 10;
+    public static final int MOUSE_SENSITIVITY_DEFAULT = 5;
+    /** Floor on the gap between steps, so one long sweep does not run the focus off the end. */
+    private static final long MOUSE_STEP_MIN_INTERVAL_MS = 120;
+    /** Idle gap after which the next movement re-anchors instead of continuing to accumulate. */
+    private static final long MOUSE_IDLE_RESET_MS = 700;
+
+    private float mouseAnchorX = Float.NaN;
+    private float mouseAnchorY = Float.NaN;
+    private float mouseTravelX;
+    private float mouseTravelY;
+    private long lastMouseMoveAt;
+    private long lastMouseStepAt;
+    /**
+     * Cached copy of the sensitivity preference, refreshed by loadPreferences. Initialised to
+     * the default so the mapping behaves before the first load rather than dividing by zero.
+     */
+    private int mouseSensitivity = MOUSE_SENSITIVITY_DEFAULT;
+
+    /**
+     * Turns pointer travel from the touchpad into dpad navigation.
+     *
+     * The pad reports on the mouse source, which arrives as hover movement through
+     * dispatchGenericMotionEvent. Finger touches come through dispatchTouchEvent on the
+     * touchscreen source of the very same device, so converting here leaves gestures alone.
+     *
+     * Travel is accumulated rather than acted on per event: a pointer emits a stream of small
+     * deltas, and stepping the focus on each one would cross the screen instantly. Whichever
+     * axis dominates when the accumulator passes the threshold decides the direction.
+     *
+     * @return true when the event was consumed as navigation
+     */
+    private boolean handleMouseAsDpad(MotionEvent event) {
+        if ((event.getSource() & android.view.InputDevice.SOURCE_MOUSE)
+                != android.view.InputDevice.SOURCE_MOUSE) {
+            return false;
+        }
+        int action = event.getActionMasked();
+        if (action != MotionEvent.ACTION_HOVER_MOVE && action != MotionEvent.ACTION_MOVE) {
+            // Consumed, not passed on. Everything else this device emits -- button press and
+            // release, hover enter and exit, scroll -- would otherwise reach the view under an
+            // invisible pointer and press, hover or scroll it. The pad is a navigation device
+            // on this screen, so movement is the only thing it is allowed to mean.
+            return true;
+        }
+        long now = android.os.SystemClock.uptimeMillis();
+
+        // Relative axes in preference to the absolute position, which is the fix for swipes
+        // dying at the edges. The pointer is clamped to the display, so once it reaches an
+        // edge its coordinates stop changing and x - anchor is zero however far the pad is
+        // swiped: navigation in that direction stops until the pointer is dragged back. The
+        // relative axes report the movement the pad actually made, clamped or not.
+        //
+        // The real pointer cannot be recentred from here to work around it. There is no public
+        // API that moves it -- InputManager has no setter and injecting a motion event needs
+        // signature-level INJECT_EVENTS -- so the position is left alone and simply not relied
+        // on. Devices that do not populate the axes fall through to the old absolute maths.
+        boolean relative = false;
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
+            float relX = event.getAxisValue(MotionEvent.AXIS_RELATIVE_X);
+            float relY = event.getAxisValue(MotionEvent.AXIS_RELATIVE_Y);
+            relative = relX != 0f || relY != 0f;
+            if (relative) {
+                if (now - lastMouseMoveAt > MOUSE_IDLE_RESET_MS) {
+                    mouseTravelX = 0;
+                    mouseTravelY = 0;
+                }
+                mouseTravelX += relX;
+                mouseTravelY += relY;
+                // Force a re-anchor if a later event has no relative data, so the absolute
+                // path does not resume against a position from before this gesture.
+                mouseAnchorX = Float.NaN;
+            }
+        }
+
+        if (!relative) {
+            float x = event.getX();
+            float y = event.getY();
+            if (Float.isNaN(mouseAnchorX) || now - lastMouseMoveAt > MOUSE_IDLE_RESET_MS) {
+                // Re-anchor without stepping: the first sample of a new gesture carries the
+                // whole distance from wherever the pointer was left, which is not a
+                // deliberate move.
+                mouseAnchorX = x;
+                mouseAnchorY = y;
+                mouseTravelX = 0;
+                mouseTravelY = 0;
+            }
+            mouseTravelX += x - mouseAnchorX;
+            mouseTravelY += y - mouseAnchorY;
+            mouseAnchorX = x;
+            mouseAnchorY = y;
+        }
+        lastMouseMoveAt = now;
+
+        // Sensitivity scales the travel one step costs, so a higher setting steps sooner.
+        // Read from a field rather than from prefs: this runs on every pointer sample.
+        float step = MOUSE_STEP_DP * (MOUSE_SENSITIVITY_DEFAULT / (float) mouseSensitivity)
+                * getResources().getDisplayMetrics().density;
+        if (Math.abs(mouseTravelX) < step && Math.abs(mouseTravelY) < step) return true;
+        if (now - lastMouseStepAt < MOUSE_STEP_MIN_INTERVAL_MS) return true;
+        lastMouseStepAt = now;
+
+        int keyCode;
+        if (Math.abs(mouseTravelX) > Math.abs(mouseTravelY)) {
+            keyCode = mouseTravelX > 0
+                    ? android.view.KeyEvent.KEYCODE_DPAD_RIGHT
+                    : android.view.KeyEvent.KEYCODE_DPAD_LEFT;
+        } else {
+            keyCode = mouseTravelY > 0
+                    ? android.view.KeyEvent.KEYCODE_DPAD_DOWN
+                    : android.view.KeyEvent.KEYCODE_DPAD_UP;
+        }
+        mouseTravelX = 0;
+        mouseTravelY = 0;
+        // rel= says which path produced the step. It is the one thing worth knowing from a
+        // remote log here: if it reads false, this unit does not populate the relative axes
+        // and the edge behaviour is the old one.
+        EventLog.log("INPUT", "touchpad step "
+                + android.view.KeyEvent.keyCodeToString(keyCode)
+                + " rel=" + relative + " sens=" + mouseSensitivity
+                + " dev=" + InputDiagnostics.deviceLabel(event.getDeviceId()));
+        handleDpadKey(keyCode);
+        return true;
+    }
+
+    /**
+     * Hides the pointer over the launcher. The cursor is drawn by the system from the real
+     * pointer position, which cannot be moved from here, so the only way to stop it appearing
+     * is to give the window an empty icon.
+     */
+    private void hidePointerIcon() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.N) return;
+        View root = findViewById(R.id.rootLayout);
+        if (root == null) return;
+        applyNullPointerIcon(root);
+        // Buttons, metrics and widgets are all added after this runs, and each new view starts
+        // with no icon of its own, which is what makes the cursor reappear over it. Watching
+        // the container covers everything added later without every call site remembering to.
+        if (widgetContainer != null) {
+            widgetContainer.setOnHierarchyChangeListener(
+                    new android.view.ViewGroup.OnHierarchyChangeListener() {
+                        @Override
+                        public void onChildViewAdded(View parent, View child) {
+                            applyNullPointerIcon(child);
+                        }
+
+                        @Override
+                        public void onChildViewRemoved(View parent, View child) {
+                        }
+                    });
+        }
+    }
+
+    /**
+     * Takes the whole window out of the platform's focus model.
+     *
+     * This screen keeps its own selection -- focusedWidget plus the highlight border -- and the
+     * platform's focus was only ever a second, invisible cursor competing with it. That is what
+     * put the ring on the media artwork: on a dpad press ViewRootImpl exits touch mode and
+     * calls requestFocus on the decor view, which walks the tree and focuses the first thing
+     * that will take it. That happens before the activity sees the key, so no amount of
+     * consuming the event afterwards prevents it; the fix is to leave nothing for it to find.
+     *
+     * FOCUS_BLOCK_DESCENDANTS on the root rather than a walk setting each child unfocusable,
+     * because it also covers every view added later: widgets, shortcuts, metrics and anything
+     * an AppWidgetHostView inflates from RemoteViews. Nothing on this screen needs real focus,
+     * since dpad handling is done in dispatchKeyEvent and activation goes through the soft
+     * selection. Dialogs and the settings screens are separate windows and are unaffected.
+     */
+    private void disableSystemFocus() {
+        View root = findViewById(R.id.rootLayout);
+        if (!(root instanceof android.view.ViewGroup)) return;
+        android.view.ViewGroup group = (android.view.ViewGroup) root;
+        group.setDescendantFocusability(
+                android.view.ViewGroup.FOCUS_BLOCK_DESCENDANTS);
+        group.setFocusable(false);
+        group.setFocusableInTouchMode(false);
+        // Anything already holding focus keeps it until told otherwise, and the block only
+        // governs future requests.
+        group.clearFocus();
+        View decor = getWindow() == null ? null : getWindow().getDecorView();
+        if (decor != null) decor.clearFocus();
+        logLifecycle("system focus disabled on the home hierarchy");
+    }
+
+    /**
+     * Sets the empty pointer icon on a view and everything beneath it.
+     *
+     * The whole subtree, not just the root, because of how the icon is resolved: a ViewGroup
+     * asks the topmost child under the pointer and returns that child's answer, so a child with
+     * no icon set answers null and the window falls back to the default arrow -- the root's
+     * empty icon is never consulted. That is exactly why the cursor stayed hidden over empty
+     * background but appeared over a button or the media controls.
+     */
+    private void applyNullPointerIcon(View view) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.N || view == null) return;
+        view.setPointerIcon(android.view.PointerIcon.getSystemIcon(
+                this, android.view.PointerIcon.TYPE_NULL));
+        if (view instanceof android.view.ViewGroup) {
+            android.view.ViewGroup group = (android.view.ViewGroup) view;
+            for (int i = 0; i < group.getChildCount(); i++) {
+                applyNullPointerIcon(group.getChildAt(i));
+            }
+        }
+    }
+
+    /**
+     * A touchpad click becomes an activation of the focused widget, the way dpad centre does.
+     *
+     * Gated on the focus highlight being visible rather than on focusedWidget being set: the
+     * highlight auto-hides but the field stays populated, so keying off the field would mean a
+     * single navigation step permanently stole every later click. While the highlight is up the
+     * user is demonstrably navigating; once it fades, a click is a click again and falls
+     * through to normal handling, which matters because the pointer itself is invisible.
+     */
+    private boolean ignoreMousePointerInput(MotionEvent event) {
+        if (event.getPointerCount() < 1
+                || event.getToolType(0) != MotionEvent.TOOL_TYPE_MOUSE) {
+            // A finger or a stylus. Touch is the one pointer on this screen the user can aim,
+            // so it goes on to the gesture detector and the views untouched.
+            return false;
+        }
+        // Every action from the pad is dropped, press and release alike, which is what makes
+        // this cover the activity and all its children: dispatchTouchEvent is the single door
+        // they are all behind. Swallowing only the release would leave whatever sits under the
+        // invisible pointer stuck in a pressed state.
+        //
+        // Logged on the release alone, so one click is one line.
+        if (event.getActionMasked() == MotionEvent.ACTION_UP) {
+            EventLog.log("INPUT", "touchpad click ignored dev="
+                    + InputDiagnostics.deviceLabel(event.getDeviceId()));
+        }
+        return true;
     }
 
     private boolean handleDpadKey(int keyCode) {
@@ -355,24 +1017,60 @@ public class HomeActivity extends AppCompatActivity {
             case android.view.KeyEvent.KEYCODE_DPAD_RIGHT:
             case android.view.KeyEvent.KEYCODE_DPAD_UP:
             case android.view.KeyEvent.KEYCODE_DPAD_DOWN:
-                if (keyCode == android.view.KeyEvent.KEYCODE_DPAD_DOWN && hasHiddenWidgets()) {
-                    setButtonsVisible(true);
-                    setMetricsVisible(true);
-                }
+                // if (keyCode == android.view.KeyEvent.KEYCODE_DPAD_DOWN && hasHiddenWidgets()) {
+                //     setButtonsVisible(true);
+                //     setMetricsVisible(true);
+                // }
                 navigateFocus(keyCode);
                 return true;
             case android.view.KeyEvent.KEYCODE_DPAD_CENTER:
             case android.view.KeyEvent.KEYCODE_ENTER:
-                if (focusedWidget != null) {
-                    focusedWidget.performClick();
-                    return true;
-                }
-                return false;
+                activateFocusedWidget();
+                // Consumed even with nothing focused. Passing it on would hand the press to
+                // the platform's focus model, which this screen does not use -- the direction
+                // keys above never reach it, so it would only ever land somewhere arbitrary.
+                return true;
         }
         return false;
     }
 
+    /**
+     * Clicks whatever the focus highlight is sitting on.
+     *
+     * The indirection is the fix for centre presses doing nothing on shortcuts. Navigation
+     * walks widgetContainer's children, so focusedWidget holds the WidgetFrame, and a frame is
+     * only a container: it has no click listener of its own, so performClick() on it returned
+     * false and the shortcut never fired. The listeners a frame does own belong to its edit,
+     * centre and remove overlay buttons, which is why this resolves the shortcut explicitly
+     * rather than hunting for the first clickable descendant -- that search would eventually
+     * find "remove" and delete the widget on a centre press.
+     *
+     * Media transport buttons are held in the focus list directly, not wrapped in a frame, so
+     * they already carried their own listener and were the only things centre ever activated.
+     */
+    private void activateFocusedWidget() {
+        if (focusedWidget == null) return;
+        View target = focusedWidget;
+        if (target instanceof WidgetFrame) {
+            ShortcutButton sb = findChildOfType((WidgetFrame) target, ShortcutButton.class);
+            if (sb == null) {
+                // An app widget frame. Its content handles its own touches through RemoteViews,
+                // and there is nothing here safe to synthesise a click on.
+                EventLog.log("INPUT", "dpad centre: no shortcut in focused frame, ignored");
+                return;
+            }
+            target = sb;
+        }
+        EventLog.log("INPUT", "dpad centre activates "
+                + target.getClass().getSimpleName());
+        target.performClick();
+    }
+
     private boolean hasHiddenWidgets() {
+        // A group skipped at startup counts as hidden even though no view exists yet to say
+        // so. Without this the dpad-down reveal found nothing to reveal after a restart,
+        // because the check was looking for hidden children of a group that had none.
+        if (shortcutsPending || metricsPending) return true;
         for (int i = 0; i < widgetContainer.getChildCount(); i++) {
             View child = widgetContainer.getChildAt(i);
             if (child == clockFrame || child == dateFrame || child == mediaFrame) continue;
@@ -485,19 +1183,73 @@ public class HomeActivity extends AppCompatActivity {
         focusHighlight.setAlpha(1f);
         focusHighlight.bringToFront();
         handler.removeCallbacks(hideFocusRunnable);
-        handler.postDelayed(hideFocusRunnable, FOCUS_AUTO_HIDE_MS);
+        handler.postDelayed(hideFocusRunnable, isMediaControl(focusedWidget)
+                ? FOCUS_AUTO_HIDE_MEDIA_MS
+                : FOCUS_AUTO_HIDE_MS);
+    }
+
+    public boolean onGenericMotionEvent(MotionEvent event) {        
+        EventLog.log("INPUT", "generic motion event " + event.getActionMasked()
+                + " source=0x" + Integer.toHexString(event.getSource()));
+        if (ignoreMousePointerInput(event)) return true;
+        return super.onGenericMotionEvent(event);
+    }
+
+    /**
+     * Whether a view is one of the media transport buttons.
+     *
+     * Identity against the five fields rather than a type check: they are plain ImageButtons,
+     * and so are other things on this screen.
+     */
+    private boolean isMediaControl(View v) {
+        if (v == null) return false;
+        return v == btnRewind || v == btnPrev || v == btnPlayPause
+                || v == btnNext || v == btnFastForward;
+    }
+
+    /**
+     * Per-phase startup timings, gathered into one log line. Guessing which part of onCreate
+     * costs what is how the wrong thing gets optimised, so the next log says instead.
+     */
+    private final StringBuilder startupTrace = new StringBuilder();
+    private long startupBegan;
+    private long startupMark;
+
+    private void mark(String phase) {
+        long now = android.os.SystemClock.uptimeMillis();
+        startupTrace.append(' ').append(phase).append('=').append(now - startupMark);
+        startupMark = now;
     }
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        startupBegan = android.os.SystemClock.uptimeMillis();
+        startupMark = startupBegan;
+        // The theme drops the window animation, but a caller can still supply one with
+        // ActivityOptions; this refuses it for the launch that is arriving now.
+        overridePendingTransition(0, 0);
         EventLog.loadConfig(this);
         Intent ci = getIntent();
-        EventLog.log("LIFECYCLE", "onCreate fresh=" + (savedInstanceState == null)
+        logLifecycle("onCreate fresh=" + (savedInstanceState == null)
                 + " action=" + (ci != null ? ci.getAction() : "null")
                 + " flags=0x" + (ci != null ? Integer.toHexString(ci.getFlags()) : "0")
-                + " task=" + getTaskId() + " pid=" + android.os.Process.myPid());
+                + " task=" + getTaskId()
+                + " taskRoot=" + isTaskRoot());
+        if (!isTaskRoot()) {
+            // The home screen only ever runs as the root of its own task. Anything else means
+            // this instance was launched on top of another activity's stack, where a back or
+            // home press would drop through to whatever is underneath it. There is a root
+            // below by definition, so finishing here cannot leave a blank screen.
+            //
+            // Nothing below this point has run, so onDestroy must not tear any of it down.
+            finishedAsDuplicate = true;
+            logLifecycle("not task root, finishing duplicate instance");
+            finish();
+            return;
+        }
         setContentView(R.layout.activity_home);
+        registerBackCallback();
 
         handler = new Handler(Looper.getMainLooper());
         appWidgetManager = AppWidgetManager.getInstance(this);
@@ -505,17 +1257,47 @@ public class HomeActivity extends AppCompatActivity {
 
         backgroundImageView = findViewById(R.id.backgroundImageView);
         widgetContainer = findViewById(R.id.widgetContainer);
+        // After widgetContainer is resolved, not before: this installs a listener on it to
+        // catch views added later, and the container was still null where this used to sit.
+        hidePointerIcon();
+        disableSystemFocus();
 
         createClockAndDateFrames();
+        mark("clock");
         createMediaFrame();
         setupMediaControls();
+        mark("media");
         setupGestureDetector();
         setupLongPressMenu();
+        mark("input");
+        // Read before the two groups are built, because it decides whether they are built at
+        // all, and before the first frame so the screen comes back as it was left rather than
+        // appearing in its default state and correcting itself a moment later.
+        restoreSessionSnapshot();
         loadPreferences();
+        mark("prefs");
         restoreWidgets();
-        restoreShortcuts();
-        restoreMetrics();
-        startMetricServer();
+        mark("widgets");
+        // A group that starts hidden is not inflated now. Building a screenful of shortcut
+        // buttons cost more than everything else in startup put together, and paying that to
+        // draw nothing is waste; inflatePendingGroups does it when the group is revealed.
+        if (buttonsVisible) {
+            restoreShortcuts();
+        } else {
+            shortcutsPending = true;
+        }
+        mark("shortcuts");
+        if (metricsVisible) {
+            restoreMetrics();
+        } else {
+            metricsPending = true;
+        }
+        mark("metrics");
+        applyVisibilityImmediately(buttonsVisible, metricsVisible);
+        mark("restore");
+        // Constructed, not bound: the seeds below publish into its metric map, but nothing
+        // has to be listening on the socket for the first frame. The bind is deferred.
+        createMetricServer();
         handler.post(uptimeRunnable);
         // Seed internal metrics so they appear in the list immediately
         long ts = System.currentTimeMillis() / 1000;
@@ -533,16 +1315,14 @@ public class HomeActivity extends AppCompatActivity {
         onMetricReceived(new Metric("gps_cardinal", "Direction", "-", "", ts));
         onMetricReceived(new Metric("voice_cmd", "Voice Cmd", "-", "", ts));
         try {
-            String ver = getPackageManager().getPackageInfo(getPackageName(), 0).versionName;
-            int code = getPackageManager().getPackageInfo(getPackageName(), 0).versionCode;
-            onMetricReceived(new Metric("app_version", "App Version", ver + " (" + code + ")", "", ts));
+            // One lookup, not one per field: getPackageInfo is a binder round trip.
+            android.content.pm.PackageInfo pi =
+                    getPackageManager().getPackageInfo(getPackageName(), 0);
+            onMetricReceived(new Metric("app_version", "App Version",
+                    pi.versionName + " (" + pi.versionCode + ")", "", ts));
         } catch (android.content.pm.PackageManager.NameNotFoundException ignored) {}
+        mark("seed");
         hideSystemBars();
-        checkLocationPermissions();
-        checkNotificationListenerPermission();
-        startRoundCornersIfEnabled();
-        applySystemWallpaper();
-        setupSensors();
 
         android.content.IntentFilter screenFilter = new android.content.IntentFilter();
         screenFilter.addAction(Intent.ACTION_SCREEN_OFF);
@@ -551,8 +1331,70 @@ public class HomeActivity extends AppCompatActivity {
 
         handleVoiceAssistIntent(getIntent());
         logIntent("onCreate", getIntent());
-        autoStartMusicIfConfigured();
+        mark("wireup");
+
+        // A Runnable posted to the decor view here runs after the first traversal, so the
+        // work below lands once something is on screen rather than in front of it.
+        getWindow().getDecorView().post(this::deferredStartup);
         preloadViews();
+        logLifecycle("startup " + (android.os.SystemClock.uptimeMillis() - startupBegan)
+                + "ms:" + startupTrace);
+    }
+
+    /**
+     * Startup work that nothing on the first frame depends on: sockets, sensors, permission
+     * prompts, the wallpaper sync and the diagnostic dumps. None of it draws anything, and
+     * all of it was previously between onCreate and the first pixel.
+     */
+    private void deferredStartup() {
+        if (finishedAsDuplicate || isFinishing() || isDestroyed()) return;
+        long began = android.os.SystemClock.uptimeMillis();
+        logTaskState();
+        bindMetricServer();
+        reportStartCount(System.currentTimeMillis() / 1000);
+        registerInputDeviceListener();
+        checkLocationPermissions();
+        checkNotificationListenerPermission();
+        startRoundCornersIfEnabled();
+        applySystemWallpaper();
+        setupSensors();
+        autoStartMusicIfConfigured();
+        pl.net.xtech.launcher.service.ResidentService.start(this);
+        checkVoiceKeyService();
+        // Pure logging, and the key layout dump lists five directories and reads files out of
+        // them, so it has no business on the main thread at any point.
+        executor.execute(() -> {
+            InputDiagnostics.dumpDevices();
+            InputDiagnostics.dumpKeyLayouts();
+        });
+        logLifecycle("deferred startup "
+                + (android.os.SystemClock.uptimeMillis() - began) + "ms");
+    }
+
+    /**
+     * Publishes how many times the home screen has been created since the device booted, as a
+     * metric that can sit on the screen. A launcher that is behaving reads "1" from boot to
+     * shutdown, so watching the tile while pressing a button answers whether that button
+     * restarts the app -- without opening the log, and without a cable.
+     *
+     * The count resets on reboot rather than accumulating for the life of the install, so the
+     * healthy value is a fixed 1 instead of a number that has to be remembered and compared.
+     * A reboot is detected by uptime running backwards, which is the one thing it always does.
+     */
+    private void reportStartCount(long ts) {
+        SharedPreferences prefs = getSharedPreferences(PREFS_NAME, MODE_PRIVATE);
+        long uptime = android.os.SystemClock.elapsedRealtime();
+        int starts = uptime < prefs.getLong(KEY_LAST_START_UPTIME, 0)
+                ? 1
+                : prefs.getInt(KEY_START_COUNT, 0) + 1;
+        prefs.edit()
+                .putInt(KEY_START_COUNT, starts)
+                .putLong(KEY_LAST_START_UPTIME, uptime)
+                .apply();
+        String at = new java.text.SimpleDateFormat("HH:mm:ss", java.util.Locale.US)
+                .format(new java.util.Date());
+        onMetricReceived(new Metric("app_starts", "Starts", starts + " @ " + at, "", ts));
+        logLifecycle("start #" + starts + " uptime=" + uptime + "ms");
     }
 
     private void preloadViews() {
@@ -593,6 +1435,7 @@ public class HomeActivity extends AppCompatActivity {
         // Delay to let media session connect first
         handler.postDelayed(() -> {
             if (activeMediaController == null) {
+                EventLog.log("MEDIA", "autostart play pkg=" + lastPkg);
                 sendMediaButton(android.view.KeyEvent.KEYCODE_MEDIA_PLAY);
             }
         }, 3000);
@@ -605,16 +1448,76 @@ public class HomeActivity extends AppCompatActivity {
         handleVoiceAssistIntent(intent);
     }
 
+    @Override
+    public void onConfigurationChanged(android.content.res.Configuration newConfig) {
+        super.onConfigurationChanged(newConfig);
+        // The manifest declares these in android:configChanges, so the activity is kept
+        // alive instead of being recreated. Nothing to rebuild -- layout is absolute and
+        // orientation is pinned -- but log it so a surprise restart stays distinguishable
+        // from a change that was absorbed here.
+        logLifecycle("onConfigurationChanged"
+                + " night=" + nightModeName(newConfig.uiMode)
+                + " orientation=" + (newConfig.orientation
+                        == android.content.res.Configuration.ORIENTATION_LANDSCAPE
+                        ? "landscape" : "portrait")
+                + " densityDpi=" + newConfig.densityDpi
+                + " fontScale=" + newConfig.fontScale
+                + " locale=" + newConfig.locale);
+    }
+
+    /** uiMode is a bitfield; pull out just the night bits as a readable name. */
+    private static String nightModeName(int uiMode) {
+        switch (uiMode & android.content.res.Configuration.UI_MODE_NIGHT_MASK) {
+            case android.content.res.Configuration.UI_MODE_NIGHT_YES: return "yes";
+            case android.content.res.Configuration.UI_MODE_NIGHT_NO: return "no";
+            default: return "undefined";
+        }
+    }
+
+    @SuppressWarnings("deprecation")
     private void logIntent(String source, Intent intent) {
         if (intent == null) return;
-        String action = intent.getAction() != null ? intent.getAction() : "null";
-        String categories = intent.getCategories() != null ? intent.getCategories().toString() : "";
-        String data = intent.getDataString() != null ? intent.getDataString() : "";
-        String extras = intent.getExtras() != null ? intent.getExtras().keySet().toString() : "";
-        EventLog.log("INTENT", source + " action=" + action
-                + (categories.isEmpty() ? "" : " cat=" + categories)
-                + (data.isEmpty() ? "" : " data=" + data)
-                + (extras.isEmpty() ? "" : " extras=" + extras));
+        StringBuilder sb = new StringBuilder(source);
+        sb.append(" action=").append(intent.getAction() != null ? intent.getAction() : "null");
+        if (intent.getCategories() != null) sb.append(" cat=").append(intent.getCategories());
+        if (intent.getDataString() != null) sb.append(" data=").append(intent.getDataString());
+        // Logged for every intent, not just the one onCreate reports, so a HOME intent that
+        // reuses this instance can be compared against one that builds a new task.
+        sb.append(" flags=0x").append(Integer.toHexString(intent.getFlags()));
+        if (intent.getComponent() != null) {
+            sb.append(" comp=").append(intent.getComponent().getShortClassName());
+        }
+        // getExtras().keySet() is an ArrayMap view with no toString of its own, so this used
+        // to print an object identity where the key names should have been. Values appear
+        // only when they are a string, number or boolean: an extra can hold anything, and a
+        // parcelable of a class this app does not have throws on unmarshalling.
+        Bundle extras = intent.getExtras();
+        if (extras != null) {
+            sb.append(" extras={");
+            boolean first = true;
+            for (String key : extras.keySet()) {
+                if (!first) sb.append(' ');
+                first = false;
+                sb.append(key).append('=');
+                try {
+                    Object value = extras.get(key);
+                    sb.append(value instanceof String || value instanceof Number
+                            || value instanceof Boolean
+                            ? String.valueOf(value)
+                            : value == null ? "null" : value.getClass().getSimpleName());
+                } catch (RuntimeException e) {
+                    sb.append("<unreadable>");
+                }
+            }
+            sb.append('}');
+        }
+        // Names whoever asked for the home screen. The firmware handler behind the back
+        // button does not announce itself any other way.
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP_MR1) {
+            android.net.Uri referrer = getReferrer();
+            if (referrer != null) sb.append(" from=").append(referrer);
+        }
+        EventLog.log("INTENT", sb.toString());
     }
 
     private void handleVoiceAssistIntent(Intent intent) {
@@ -645,26 +1548,60 @@ public class HomeActivity extends AppCompatActivity {
                 .getBoolean(KEY_SYNC_WALLPAPER, true)) return;
         EventLog.log("WALLPAPER", "copyToShared " + srcFile.getName());
         try {
+            android.util.DisplayMetrics dm = getResources().getDisplayMetrics();
+            // Sampled decode: the source may be a many-megapixel camera shot.
+            Bitmap src = decodeSampledBitmap(srcFile.getAbsolutePath(),
+                    dm.widthPixels, dm.heightPixels);
+            if (src == null) {
+                EventLog.log("WALLPAPER", "decode failed " + srcFile.getName());
+                return;
+            }
+            Bitmap cropped = cropToScreen(src);
+            if (cropped != src) src.recycle();
+            EventLog.log("WALLPAPER", "cropped to "
+                    + cropped.getWidth() + "x" + cropped.getHeight());
+
             File wallpapersDir = new File(android.os.Environment.getExternalStoragePublicDirectory(
                     android.os.Environment.DIRECTORY_PICTURES), "Wallpapers");
             if (!wallpapersDir.exists()) wallpapersDir.mkdirs();
             File destFile = new File(wallpapersDir, "launcher_wallpaper.jpg");
-            try (java.io.FileInputStream in = new java.io.FileInputStream(srcFile);
-                 java.io.FileOutputStream out = new java.io.FileOutputStream(destFile)) {
-                byte[] buf = new byte[8192];
-                int len;
-                while ((len = in.read(buf)) != -1) out.write(buf, 0, len);
+            // Write the same cropped bitmap that goes to the system, rather than
+            // copying the source bytes, so the shared file matches what is on screen.
+            try (java.io.FileOutputStream out = new java.io.FileOutputStream(destFile)) {
+                cropped.compress(Bitmap.CompressFormat.JPEG, 95, out);
             }
 
-            Bitmap bmp = BitmapFactory.decodeFile(srcFile.getAbsolutePath());
-            if (bmp != null) {
-                setSystemWallpaperFromBitmap(bmp);
-                handler.post(() -> Toast.makeText(this, "System wallpaper synced", Toast.LENGTH_SHORT).show());
-            }
+            setSystemWallpaperFromBitmap(cropped);
+            // handler.post(() -> Toast.makeText(this, "System wallpaper synced", Toast.LENGTH_SHORT).show());
         } catch (IOException e) {
             android.util.Log.e("Launcher", "Failed to copy/set wallpaper", e);
             handler.post(() -> Toast.makeText(this, "Wallpaper sync failed", Toast.LENGTH_SHORT).show());
         }
+    }
+
+    /**
+     * Centre-crops to the screen aspect ratio and scales to screen size, matching the
+     * CENTER_CROP the launcher's own ImageView applies, so the system wallpaper lines
+     * up with what the launcher draws instead of being letterboxed or re-cropped.
+     */
+    private Bitmap cropToScreen(Bitmap src) {
+        android.util.DisplayMetrics dm = getResources().getDisplayMetrics();
+        int targetW = dm.widthPixels;
+        int targetH = dm.heightPixels;
+        if (src == null || targetW <= 0 || targetH <= 0) return src;
+        if (src.getWidth() == targetW && src.getHeight() == targetH) return src;
+
+        // Scale by the larger ratio so the image covers the screen, then trim the excess.
+        float scale = Math.max((float) targetW / src.getWidth(),
+                (float) targetH / src.getHeight());
+        int scaledW = Math.max(targetW, Math.round(src.getWidth() * scale));
+        int scaledH = Math.max(targetH, Math.round(src.getHeight() * scale));
+
+        Bitmap scaled = Bitmap.createScaledBitmap(src, scaledW, scaledH, true);
+        Bitmap cropped = Bitmap.createBitmap(scaled,
+                (scaledW - targetW) / 2, (scaledH - targetH) / 2, targetW, targetH);
+        if (scaled != src && scaled != cropped) scaled.recycle();
+        return cropped;
     }
 
     private void setSystemWallpaperFromBitmap(Bitmap bmp) {
@@ -673,9 +1610,16 @@ public class HomeActivity extends AppCompatActivity {
         EventLog.log("WALLPAPER", "setSystemWallpaper");
         try {
             android.app.WallpaperManager wm = android.app.WallpaperManager.getInstance(this);
-            wm.setBitmap(bmp, null, true,
-                    android.app.WallpaperManager.FLAG_SYSTEM
-                            | android.app.WallpaperManager.FLAG_LOCK);
+            // Setting home and lock screen separately needs API 24; minSdk is 21, so
+            // fall back to the single-target overload. Unguarded this is a fatal NewApi
+            // lint error and fails lintVitalAnalyzeRelease.
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
+                wm.setBitmap(bmp, null, true,
+                        android.app.WallpaperManager.FLAG_SYSTEM
+                                | android.app.WallpaperManager.FLAG_LOCK);
+            } else {
+                wm.setBitmap(bmp);
+            }
         } catch (IOException e) {
             android.util.Log.e("Launcher", "Failed to set system wallpaper", e);
         }
@@ -743,7 +1687,82 @@ public class HomeActivity extends AppCompatActivity {
 
     private void setupLocation() {
         locationManager = (android.location.LocationManager) getSystemService(LOCATION_SERVICE);
+        logLocationDiagnostics();
         handler.post(locationPollRunnable);
+    }
+
+    /**
+     * Reports, at startup, everything that determines whether gps_* metrics can ever
+     * populate: the three permissions, whether location services and each provider are
+     * on, whether a fix is actually retrievable, and whether the widget gate in
+     * updateLocationListening() is open. Empty GPS metrics are almost always the last
+     * of those rather than a permission problem.
+     */
+    private void logLocationDiagnostics() {
+        EventLog.log("LOCATION", "permissions"
+                + " fine=" + permState(android.Manifest.permission.ACCESS_FINE_LOCATION)
+                + " coarse=" + permState(android.Manifest.permission.ACCESS_COARSE_LOCATION)
+                + " background=" + permState(android.Manifest.permission.ACCESS_BACKGROUND_LOCATION));
+
+        if (locationManager == null) {
+            EventLog.log("LOCATION", "LocationManager unavailable");
+            return;
+        }
+
+        boolean gpsOn = false;
+        boolean networkOn = false;
+        try {
+            gpsOn = locationManager.isProviderEnabled(
+                    android.location.LocationManager.GPS_PROVIDER);
+            networkOn = locationManager.isProviderEnabled(
+                    android.location.LocationManager.NETWORK_PROVIDER);
+        } catch (Exception ignored) {
+        }
+        String servicesOn = (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P)
+                ? String.valueOf(locationManager.isLocationEnabled())
+                : "unknown";
+        EventLog.log("LOCATION", "servicesEnabled=" + servicesOn
+                + " gpsProvider=" + gpsOn + " networkProvider=" + networkOn);
+
+        logLastKnown(android.location.LocationManager.GPS_PROVIDER);
+        logLastKnown(android.location.LocationManager.NETWORK_PROVIDER);
+
+        boolean needed = hasAnyGpsMetricView();
+        EventLog.log("LOCATION", "gpsWidgetOnScreen=" + needed
+                + " listening=" + locationListening
+                + (needed ? "" : " -- no gps_* widget, so updates stay off"));
+    }
+
+    private String permState(String permission) {
+        // ContextCompat, not checkSelfPermission: the latter is API 23 and minSdk is 21.
+        return androidx.core.content.ContextCompat.checkSelfPermission(this, permission)
+                == android.content.pm.PackageManager.PERMISSION_GRANTED ? "granted" : "denied";
+    }
+
+    @SuppressWarnings("MissingPermission")
+    private void logLastKnown(String provider) {
+        try {
+            android.location.Location loc = locationManager.getLastKnownLocation(provider);
+            if (loc == null) {
+                EventLog.log("LOCATION", "lastKnown[" + provider + "]=none");
+                return;
+            }
+            long ageSec = (System.currentTimeMillis() - loc.getTime()) / 1000;
+            EventLog.log("LOCATION", "lastKnown[" + provider + "]="
+                    + String.format(java.util.Locale.US, "%.5f,%.5f",
+                            loc.getLatitude(), loc.getLongitude())
+                    + " alt=" + (int) loc.getAltitude() + "m age=" + ageSec + "s");
+        } catch (SecurityException e) {
+            EventLog.log("LOCATION", "lastKnown[" + provider + "] denied: " + e.getMessage());
+        } catch (Exception e) {
+            EventLog.log("LOCATION", "lastKnown[" + provider + "] error: " + e.getMessage());
+        }
+    }
+
+    private boolean hasAnyGpsMetricView() {
+        return hasMetricView("gps_speed") || hasMetricView("gps_lat")
+                || hasMetricView("gps_lon") || hasMetricView("gps_alt")
+                || hasMetricView("gps_heading") || hasMetricView("gps_cardinal");
     }
 
     private final Runnable locationPollRunnable = new Runnable() {
@@ -773,9 +1792,7 @@ public class HomeActivity extends AppCompatActivity {
     @SuppressWarnings("MissingPermission")
     private void updateLocationListening() {
         if (locationManager == null) return;
-        boolean needed = hasMetricView("gps_speed") || hasMetricView("gps_lat")
-                || hasMetricView("gps_lon") || hasMetricView("gps_alt")
-                || hasMetricView("gps_heading") || hasMetricView("gps_cardinal");
+        boolean needed = hasAnyGpsMetricView();
         if (needed && !locationListening) {
             if (checkSelfPermission(android.Manifest.permission.ACCESS_FINE_LOCATION)
                     == android.content.pm.PackageManager.PERMISSION_GRANTED) {
@@ -783,13 +1800,13 @@ public class HomeActivity extends AppCompatActivity {
                     locationManager.requestLocationUpdates(
                             android.location.LocationManager.GPS_PROVIDER,
                             1000, 0, locationListener);
-                    EventLog.log("INTENT", "GPS provider started");
+                    EventLog.log("LOCATION", "GPS provider started");
                 }
                 if (locationManager.isProviderEnabled(android.location.LocationManager.NETWORK_PROVIDER)) {
                     locationManager.requestLocationUpdates(
                             android.location.LocationManager.NETWORK_PROVIDER,
                             1000, 0, locationListener);
-                    EventLog.log("INTENT", "Network provider started");
+                    EventLog.log("LOCATION", "Network provider started");
                 }
                 locationListening = true;
             } else {
@@ -804,9 +1821,15 @@ public class HomeActivity extends AppCompatActivity {
     @Override
     protected void onResume() {
         super.onResume();
-        EventLog.log("LIFECYCLE", "onResume");
+        foreground = true;
+        logLifecycle("onResume");
+        // The documented contract is that finish() in onCreate leads straight to onDestroy,
+        // but this runs on a vendor ROM: honouring the flag costs nothing and keeps a stray
+        // callback from dereferencing fields onCreate never got to assign.
+        if (finishedAsDuplicate) return;
         appWidgetHost.startListening();
         loadPreferences();
+        drainPendingHomeMetrics();
         connectToMediaSession();
         handler.post(mediaUpdateRunnable);
         hideAppSplash();
@@ -815,20 +1838,70 @@ public class HomeActivity extends AppCompatActivity {
     @Override
     protected void onPause() {
         super.onPause();
-        EventLog.log("LIFECYCLE", "onPause");
+        foreground = false;
+        logLifecycle("onPause");
+        if (finishedAsDuplicate) return;
+        saveSessionSnapshot();
         appWidgetHost.stopListening();
         handler.removeCallbacks(hideBarsRunnable);
         handler.removeCallbacks(mediaUpdateRunnable);
         disconnectMediaSession();
     }
 
+    // onStop/onRestart/onUserLeaveHint are logged but otherwise do nothing: paired with the
+    // persisted log they are what distinguishes the ways the home screen can come back.
+    // onStop then onRestart with no onCreate is a plain background/foreground trip;
+    // onDestroy then onCreate under one pid is an activity relaunch; an onCreate with no
+    // preceding onDestroy means the process was killed. onUserLeaveHint marks the departures
+    // the user actually caused.
+
+    @Override
+    protected void onStop() {
+        super.onStop();
+        logLifecycle("onStop");
+    }
+
+    @Override
+    protected void onRestart() {
+        super.onRestart();
+        logLifecycle("onRestart");
+    }
+
+    @Override
+    protected void onUserLeaveHint() {
+        super.onUserLeaveHint();
+        logLifecycle("onUserLeaveHint");
+    }
+
+    @Override
+    public void onTrimMemory(int level) {
+        super.onTrimMemory(level);
+        logLifecycle("onTrimMemory level=" + level);
+    }
+
     @Override
     protected void onDestroy() {
         super.onDestroy();
-        EventLog.log("LIFECYCLE", "onDestroy isFinishing=" + isFinishing()
+        // isFinishing distinguishes the two ways an activity dies without the process dying:
+        // true means something called finish() or the task was cleared out from under it,
+        // false means the system is recreating it. getChangingConfigurations() names which
+        // config was responsible -- if a config ever recreates this activity despite all 18
+        // being declared in the manifest, that is the flag that will say which one.
+        logLifecycle("onDestroy isFinishing=" + isFinishing()
                 + " isChangingConfigurations=" + isChangingConfigurations()
-                + " task=" + getTaskId() + " pid=" + android.os.Process.myPid());
+                + " changing=" + configFlagsToString(getChangingConfigurations())
+                + " task=" + getTaskId());
+        if (finishedAsDuplicate) {
+            // onCreate returned before registering or starting any of the below. Calling
+            // unregisterReceiver on a receiver that was never registered throws, so an
+            // unguarded teardown here would turn a handled duplicate into a crash.
+            return;
+        }
+        unregisterBackCallback();
         unregisterReceiver(screenReceiver);
+        if (inputManager != null) {
+            inputManager.unregisterInputDeviceListener(inputDeviceListener);
+        }
         handler.removeCallbacks(hideBarsRunnable);
         handler.removeCallbacks(mediaUpdateRunnable);
         handler.removeCallbacks(uptimeRunnable);
@@ -840,7 +1913,9 @@ public class HomeActivity extends AppCompatActivity {
         if (locationManager != null && locationListening) {
             locationManager.removeUpdates(locationListener);
         }
-        if (metricServer != null) metricServer.stop();
+        handler.removeCallbacks(metricServerRetryRunnable);
+        // Only a server that bound can be stopped: see bindMetricServer.
+        if (metricServer != null && metricServerStarted) metricServer.stop();
         if (nsdManager != null && nsdRegistrationListener != null) {
             nsdManager.unregisterService(nsdRegistrationListener);
         }
@@ -1029,6 +2104,11 @@ public class HomeActivity extends AppCompatActivity {
                             flingHandled = true;
                             reportGesture("swipe_down");
                             showSystemBarsTemporarily();
+                            // Reveals the way into edit mode. In edit mode the
+                            // button is already pinned, so only do this when locked.
+                            if (editLocked) {
+                                showLockButton();
+                            }
                             return true;
                         }
                         if (Math.abs(diffY) > Math.abs(diffX)
@@ -1051,8 +2131,30 @@ public class HomeActivity extends AppCompatActivity {
 
     @Override
     public boolean dispatchTouchEvent(MotionEvent event) {
+        logTouch(event);
+        if (ignoreMousePointerInput(event)) return true;
         gestureDetector.onTouchEvent(event);
         return super.dispatchTouchEvent(event);
+    }
+
+    /**
+     * Touches are logged here rather than in onTouchEvent because this runs before the view
+     * hierarchy, so a press consumed by a button is recorded too. The head unit has several
+     * pointer devices -- its own panel, and the touchscreens the CarPlay and CarLife
+     * projection stacks bring with them -- and only the device behind an event says which one
+     * the user actually touched.
+     */
+    private void logTouch(MotionEvent event) {
+        int action = event.getActionMasked();
+        // MOVE repeats for the whole duration of a press and would bury everything else.
+        if (action == MotionEvent.ACTION_MOVE || action == MotionEvent.ACTION_HOVER_MOVE) {
+            return;
+        }
+        EventLog.log("INPUT", "touch " + MotionEvent.actionToString(action)
+                + " dev=" + InputDiagnostics.deviceLabel(event.getDeviceId())
+                + " src=" + InputDiagnostics.describeSources(event.getSource())
+                + " at=" + (int) event.getX() + "," + (int) event.getY()
+                + " pointers=" + event.getPointerCount());
     }
 
     @Override
@@ -1081,10 +2183,21 @@ public class HomeActivity extends AppCompatActivity {
 
     private void setupLongPressMenu() {
         View rootView = findViewById(R.id.rootLayout);
+        // A view left at the default FOCUSABLE_AUTO becomes focusable as soon as it is
+        // clickable, which the listeners below make this one. The first dpad key then takes
+        // the window out of touch mode and hands focus to the root -- and because the root
+        // fills the screen and has no state-list background, the platform paints its default
+        // focus highlight over everything, which is the whole screen going white on a dpad
+        // press. Widget focus is drawn by focusHighlight against focusedWidget instead, so
+        // the platform's version has nothing to contribute here.
+        rootView.setFocusable(false);
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            rootView.setDefaultFocusHighlightEnabled(false);
+        }
         rootView.setOnLongClickListener(v -> {
-            if (editLocked) {
-                showLockButton();
-            } else {
+            // Swipe-down reveals the button when locked; long-press is now only
+            // the edit-mode options menu.
+            if (!editLocked) {
                 showOptionsMenu();
             }
             return true;
@@ -1095,6 +2208,7 @@ public class HomeActivity extends AppCompatActivity {
                 return;
             }
             exitAllEditModes();
+            closeAddMenu();
             SharedPreferences p = getSharedPreferences(PREFS_NAME, MODE_PRIVATE);
             if (p.getBoolean(KEY_AUTOHIDE_BUTTONS, false)) {
                 setButtonsVisible(true);
@@ -1105,6 +2219,7 @@ public class HomeActivity extends AppCompatActivity {
         });
 
         createLockButton();
+        createAddMenu();
     }
 
     private final Runnable hideLockButtonRunnable = () -> {
@@ -1114,23 +2229,41 @@ public class HomeActivity extends AppCompatActivity {
         }
     };
 
-    private void createLockButton() {
+    /**
+     * Builds one circular button of the bottom-right stack. Slot 0 is the lowest;
+     * each slot above it clears the previous button plus a gap. Starts hidden.
+     */
+    private ImageButton createFloatingButton(int iconRes, int slot) {
         float density = getResources().getDisplayMetrics().density;
-        lockButton = new ImageButton(this);
-        lockButton.setImageResource(android.R.drawable.ic_lock_lock);
-        lockButton.setColorFilter(Color.WHITE);
-        android.graphics.drawable.GradientDrawable bg = new android.graphics.drawable.GradientDrawable();
+        int size = (int) (FAB_SIZE_DP * density);
+        int margin = (int) (FAB_MARGIN_DP * density);
+        int gap = (int) (FAB_GAP_DP * density);
+
+        ImageButton btn = new ImageButton(this);
+        btn.setImageResource(iconRes);
+        btn.setColorFilter(Color.WHITE);
+        android.graphics.drawable.GradientDrawable bg =
+                new android.graphics.drawable.GradientDrawable();
         bg.setShape(android.graphics.drawable.GradientDrawable.OVAL);
         bg.setColor(0xCC333333);
-        lockButton.setBackground(bg);
-        int size = (int) (48 * density);
-        int margin = (int) (16 * density);
+        btn.setBackground(bg);
+        // ImageButton defaults to scaleType=center, which would leave the icon at its
+        // intrinsic size in the middle of the larger circle -- scale it with the button.
+        btn.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        int iconPad = (int) (size * 0.25f);
+        btn.setPadding(iconPad, iconPad, iconPad, iconPad);
+
         FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(size, size);
         lp.gravity = Gravity.BOTTOM | Gravity.END;
         lp.rightMargin = margin;
-        lp.bottomMargin = margin;
-        lockButton.setLayoutParams(lp);
-        lockButton.setVisibility(View.GONE);
+        lp.bottomMargin = margin + slot * (size + gap);
+        btn.setLayoutParams(lp);
+        btn.setVisibility(View.GONE);
+        return btn;
+    }
+
+    private void createLockButton() {
+        lockButton = createFloatingButton(android.R.drawable.ic_menu_preferences, FAB_SLOT_LOCK);
         lockButton.setOnClickListener(v -> {
             if (editLocked) {
                 unlockEditing();
@@ -1141,9 +2274,138 @@ public class HomeActivity extends AppCompatActivity {
         ((FrameLayout) findViewById(R.id.rootLayout)).addView(lockButton);
     }
 
+    // -------------------------------------------------------------------------
+    // Edit-mode "+" speed dial
+    // -------------------------------------------------------------------------
+
+    private void createAddMenu() {
+        float density = getResources().getDisplayMetrics().density;
+        int size = (int) (FAB_SIZE_DP * density);
+        int margin = (int) (FAB_MARGIN_DP * density);
+        int gap = (int) (FAB_GAP_DP * density);
+        FrameLayout root = findViewById(R.id.rootLayout);
+
+        settingsButton = createFloatingButton(android.R.drawable.ic_menu_preferences,
+                FAB_SLOT_SETTINGS);
+        settingsButton.setOnClickListener(v -> {
+            closeAddMenu();
+            startActivity(new Intent(this, SettingsActivity.class));
+        });
+        root.addView(settingsButton);
+
+        // Actions stack above the "+", which is the topmost persistent button.
+        addMenu = new LinearLayout(this);
+        addMenu.setOrientation(LinearLayout.VERTICAL);
+        addMenu.setGravity(Gravity.END);
+        FrameLayout.LayoutParams menuLp = new FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.WRAP_CONTENT,
+                FrameLayout.LayoutParams.WRAP_CONTENT);
+        menuLp.gravity = Gravity.BOTTOM | Gravity.END;
+        menuLp.rightMargin = margin;
+        menuLp.bottomMargin = margin + (FAB_SLOT_ADD + 1) * (size + gap);
+        addMenu.setLayoutParams(menuLp);
+        addMenu.setVisibility(View.GONE);
+
+        addMenu.addView(createAddAction(android.R.drawable.ic_menu_sort_by_size,
+                "Metric", this::showAddMetricMenu));
+        addMenu.addView(createAddAction(android.R.drawable.ic_menu_add,
+                "Shortcut", this::showAddShortcutMenu));
+        addMenu.addView(createAddAction(android.R.drawable.ic_menu_manage,
+                "Widget", this::pickWidget));
+        addMenu.addView(createAddAction(android.R.drawable.sym_def_app_icon,
+                "App", this::pickAppForShortcut));
+        root.addView(addMenu);
+
+        addButton = createFloatingButton(android.R.drawable.ic_input_add, FAB_SLOT_ADD);
+        addButton.setOnClickListener(v -> toggleAddMenu());
+        root.addView(addButton);
+    }
+
+    /** One labelled row of the speed dial: caption pill plus a circular icon button. */
+    private View createAddAction(int iconRes, String label, Runnable action) {
+        float density = getResources().getDisplayMetrics().density;
+        int size = (int) (FAB_MINI_SIZE_DP * density);
+        int gap = (int) (FAB_GAP_DP * density);
+        // Centre the mini button under the full-size "+" column.
+        int inset = (int) ((FAB_SIZE_DP - FAB_MINI_SIZE_DP) * density / 2);
+
+        LinearLayout row = new LinearLayout(this);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        LinearLayout.LayoutParams rowLp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT);
+        rowLp.gravity = Gravity.END;
+        rowLp.bottomMargin = gap;
+        rowLp.rightMargin = inset;
+        row.setLayoutParams(rowLp);
+
+        TextView caption = new TextView(this);
+        caption.setText(label);
+        caption.setTextColor(Color.WHITE);
+        caption.setTextSize(16);
+        android.graphics.drawable.GradientDrawable captionBg =
+                new android.graphics.drawable.GradientDrawable();
+        captionBg.setShape(android.graphics.drawable.GradientDrawable.RECTANGLE);
+        captionBg.setCornerRadius(6 * density);
+        captionBg.setColor(0xCC333333);
+        caption.setBackground(captionBg);
+        int padH = (int) (10 * density);
+        int padV = (int) (6 * density);
+        caption.setPadding(padH, padV, padH, padV);
+        LinearLayout.LayoutParams capLp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT);
+        capLp.rightMargin = gap;
+        caption.setLayoutParams(capLp);
+        row.addView(caption);
+
+        ImageButton btn = new ImageButton(this);
+        btn.setImageResource(iconRes);
+        btn.setColorFilter(Color.WHITE);
+        android.graphics.drawable.GradientDrawable btnBg =
+                new android.graphics.drawable.GradientDrawable();
+        btnBg.setShape(android.graphics.drawable.GradientDrawable.OVAL);
+        btnBg.setColor(0xCC333333);
+        btn.setBackground(btnBg);
+        btn.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        int iconPad = (int) (size * 0.25f);
+        btn.setPadding(iconPad, iconPad, iconPad, iconPad);
+        btn.setLayoutParams(new LinearLayout.LayoutParams(size, size));
+        row.addView(btn);
+
+        View.OnClickListener onPick = v -> {
+            closeAddMenu();
+            action.run();
+        };
+        btn.setOnClickListener(onPick);
+        caption.setOnClickListener(onPick);
+        return row;
+    }
+
+    private void toggleAddMenu() {
+        if (addMenuOpen) {
+            closeAddMenu();
+            return;
+        }
+        addMenuOpen = true;
+        addMenu.setVisibility(View.VISIBLE);
+        addMenu.setAlpha(0f);
+        addMenu.animate().alpha(1f).setDuration(150).start();
+        addButton.animate().rotation(45f).setDuration(150).start();
+    }
+
+    private void closeAddMenu() {
+        if (!addMenuOpen) return;
+        addMenuOpen = false;
+        addMenu.animate().alpha(0f).setDuration(150).withEndAction(() ->
+                addMenu.setVisibility(View.GONE)).start();
+        addButton.animate().rotation(0f).setDuration(150).start();
+    }
+
     private void showLockButton() {
         handler.removeCallbacks(hideLockButtonRunnable);
-        lockButton.setImageResource(android.R.drawable.ic_lock_lock);
+        lockButton.setImageResource(android.R.drawable.ic_menu_preferences);
         lockButton.setVisibility(View.VISIBLE);
         lockButton.setAlpha(0f);
         lockButton.animate().alpha(1f).setDuration(300).start();
@@ -1158,6 +2420,13 @@ public class HomeActivity extends AppCompatActivity {
         lockButton.setImageResource(android.R.drawable.ic_lock_idle_lock);
         lockButton.setVisibility(View.VISIBLE);
         lockButton.setAlpha(1f);
+        // A pending lockEditing() fade would otherwise re-hide these.
+        addButton.animate().cancel();
+        addButton.setVisibility(View.VISIBLE);
+        addButton.setAlpha(1f);
+        settingsButton.animate().cancel();
+        settingsButton.setVisibility(View.VISIBLE);
+        settingsButton.setAlpha(1f);
         for (int i = 0; i < widgetContainer.getChildCount(); i++) {
             View child = widgetContainer.getChildAt(i);
             if (child instanceof WidgetFrame) {
@@ -1181,6 +2450,11 @@ public class HomeActivity extends AppCompatActivity {
         }
         lockButton.animate().alpha(0f).setDuration(300).withEndAction(() ->
                 lockButton.setVisibility(View.GONE)).start();
+        closeAddMenu();
+        addButton.animate().alpha(0f).setDuration(300).withEndAction(() ->
+                addButton.setVisibility(View.GONE)).start();
+        settingsButton.animate().alpha(0f).setDuration(300).withEndAction(() ->
+                settingsButton.setVisibility(View.GONE)).start();
         // Re-apply autohide
         SharedPreferences p = getSharedPreferences(PREFS_NAME, MODE_PRIVATE);
         if (p.getBoolean(KEY_AUTOHIDE_BUTTONS, false)) setButtonsVisible(false);
@@ -1203,7 +2477,6 @@ public class HomeActivity extends AppCompatActivity {
                 getString(R.string.menu_add_shortcut),
                 getString(R.string.menu_add_metric),
                 "Add App",
-                getString(R.string.menu_auto_align),
                 getString(R.string.menu_align_row),
                 "Reset Buttons",
                 "Reset Metrics"
@@ -1222,12 +2495,10 @@ public class HomeActivity extends AppCompatActivity {
                     } else if (which == 4) {
                         pickAppForShortcut();
                     } else if (which == 5) {
-                        autoAlignItems();
-                    } else if (which == 6) {
                         showAlignRowMenu();
-                    } else if (which == 7) {
+                    } else if (which == 6) {
                         resetButtonDefaults();
-                    } else if (which == 8) {
+                    } else if (which == 7) {
                         resetMetricDefaults();
                     }
                 })
@@ -1239,12 +2510,14 @@ public class HomeActivity extends AppCompatActivity {
         float btnSizeDp = prefs.getFloat(KEY_BUTTON_SIZE, 72f);
         int btnSizePx = (int) (btnSizeDp * getResources().getDisplayMetrics().density);
         boolean showBg = prefs.getBoolean(KEY_BUTTON_BACKGROUND, true);
+        boolean showLabel = prefs.getBoolean(KEY_BUTTON_LABEL, true);
         for (int i = 0; i < widgetContainer.getChildCount(); i++) {
             View child = widgetContainer.getChildAt(i);
             if (child instanceof WidgetFrame) {
                 ShortcutButton sb = findChildOfType((WidgetFrame) child, ShortcutButton.class);
                 if (sb != null) {
                     sb.setShowBackground(showBg);
+                    sb.setShowLabel(showLabel);
                     sb.setCustomIcon(null);
                     FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) child.getLayoutParams();
                     lp.width = btnSizePx;
@@ -1275,54 +2548,71 @@ public class HomeActivity extends AppCompatActivity {
         Toast.makeText(this, "Metrics reset to defaults", Toast.LENGTH_SHORT).show();
     }
 
-    private void autoAlignItems() {
-        int childCount = widgetContainer.getChildCount();
-        if (childCount == 0) return;
-
+    /**
+     * Picks the position for a newly added item. Starts below the clock and media
+     * controls, then scans left-to-right, top-to-bottom for the first slot that
+     * clears every widget already on screen.
+     */
+    private int[] findFreeSpot(int w, int h) {
         float density = getResources().getDisplayMetrics().density;
         int padding = (int) (16 * density);
         int gap = (int) (12 * density);
-        int containerWidth = widgetContainer.getWidth() - padding * 2;
 
-        // Start below clock/date if visible
-        int startY = padding;
-        SharedPreferences prefs = getSharedPreferences(PREFS_NAME, MODE_PRIVATE);
-        boolean showClock = prefs.getBoolean(KEY_SHOW_CLOCK, true);
-        boolean showDate = prefs.getBoolean(KEY_SHOW_DATE, true);
-        if (showClock || showDate) {
-            if (showDate) {
-                startY = (int) (150 * density);
-            } else {
-                startY = (int) (120 * density);
+        int containerW = widgetContainer.getWidth() > 0
+                ? widgetContainer.getWidth()
+                : getResources().getDisplayMetrics().widthPixels;
+        int containerH = widgetContainer.getHeight() > 0
+                ? widgetContainer.getHeight()
+                : getResources().getDisplayMetrics().heightPixels;
+
+        int startY = Math.max(bottomEdgeOf(clockFrame), bottomEdgeOf(mediaFrame));
+        startY = (startY > 0) ? startY + gap : padding;
+
+        int[] spot = scanForFreeSpot(startY, containerW, containerH, padding, gap, w, h);
+        if (spot != null) return spot;
+
+        // The header band can sit low if the user dragged the clock or media
+        // controls down; fall back to anywhere free above it.
+        spot = scanForFreeSpot(padding, containerW, containerH, padding, gap, w, h);
+        if (spot != null) return spot;
+
+        // Screen is full -- drop it below the header, clamped on screen.
+        return new int[]{padding, Math.min(startY, Math.max(padding, containerH - padding - h))};
+    }
+
+    private int[] scanForFreeSpot(int fromY, int containerW, int containerH,
+                                  int padding, int gap, int w, int h) {
+        for (int y = fromY; y + h <= containerH - padding; y += gap) {
+            for (int x = padding; x + w <= containerW - padding; x += gap) {
+                if (!overlapsExistingItem(x, y, w, h)) {
+                    return new int[]{x, y};
+                }
             }
         }
+        return null;
+    }
 
-        int curX = padding;
-        int curY = startY;
-        int rowHeight = 0;
+    /** Bottom edge of a header element, or 0 when hidden or not yet laid out. */
+    private int bottomEdgeOf(WidgetFrame frame) {
+        if (frame == null || frame.getVisibility() != View.VISIBLE) return 0;
+        if (frame.getHeight() <= 0) return 0;
+        return (int) frame.getY() + frame.getHeight();
+    }
 
-        for (int i = 0; i < childCount; i++) {
+    private boolean overlapsExistingItem(int x, int y, int w, int h) {
+        for (int i = 0; i < widgetContainer.getChildCount(); i++) {
             View child = widgetContainer.getChildAt(i);
             if (!(child instanceof WidgetFrame)) continue;
-            WidgetFrame frame = (WidgetFrame) child;
-            if (frame == clockFrame || frame == dateFrame) continue;
-            FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) frame.getLayoutParams();
-
-            if (curX + lp.width > containerWidth + padding && curX > padding) {
-                curX = padding;
-                curY += rowHeight + gap;
-                rowHeight = 0;
-            }
-
-            frame.setX(curX);
-            frame.setY(curY);
-
-            curX += lp.width + gap;
-            rowHeight = Math.max(rowHeight, lp.height);
+            if (child.getVisibility() != View.VISIBLE) continue;
+            FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) child.getLayoutParams();
+            int cw = child.getWidth() > 0 ? child.getWidth() : lp.width;
+            int ch = child.getHeight() > 0 ? child.getHeight() : lp.height;
+            if (cw <= 0 || ch <= 0) continue;   // WRAP_CONTENT and unmeasured
+            int cx = (int) child.getX();
+            int cy = (int) child.getY();
+            if (x < cx + cw && x + w > cx && y < cy + ch && y + h > cy) return true;
         }
-
-        saveWidgetLayouts();
-        saveShortcuts();
+        return false;
     }
 
     private void resolveOverlap(WidgetFrame moved) {
@@ -1391,8 +2681,6 @@ public class HomeActivity extends AppCompatActivity {
         if (moved.getY() < 0) moved.setY(0);
         if (moved.getX() + mw > containerW) moved.setX(containerW - mw);
         if (moved.getY() + mh > containerH) moved.setY(containerH - mh);
-
-        alignSelectedRow(moved.getY(), Gravity.NO_GRAVITY);
     }
 
     private void showAlignRowMenu() {
@@ -1513,6 +2801,11 @@ public class HomeActivity extends AppCompatActivity {
         }
 
         boolean showBtnBg = prefs.getBoolean(KEY_BUTTON_BACKGROUND, true);
+        boolean showBtnLabel = prefs.getBoolean(KEY_BUTTON_LABEL, true);
+        // Clamped on read: a value outside the slider's range would scale the step to
+        // something unusable, and zero would divide by zero on the next pointer sample.
+        mouseSensitivity = Math.max(MOUSE_SENSITIVITY_MIN, Math.min(MOUSE_SENSITIVITY_MAX,
+                prefs.getInt(KEY_MOUSE_SENSITIVITY, MOUSE_SENSITIVITY_DEFAULT)));
         float btnSizeDp = prefs.getFloat(KEY_BUTTON_SIZE, 72f);
         int btnSizePx = (int) (btnSizeDp * getResources().getDisplayMetrics().density);
         for (int i = 0; i < widgetContainer.getChildCount(); i++) {
@@ -1521,6 +2814,7 @@ public class HomeActivity extends AppCompatActivity {
                 ShortcutButton sb = findChildOfType((WidgetFrame) child, ShortcutButton.class);
                 if (sb != null) {
                     sb.setShowBackground(showBtnBg);
+                    sb.setShowLabel(showBtnLabel);
                     FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) child.getLayoutParams();
                     lp.width = btnSizePx;
                     lp.height = btnSizePx;
@@ -1598,15 +2892,20 @@ public class HomeActivity extends AppCompatActivity {
     @Override
     public void onWindowFocusChanged(boolean hasFocus) {
         super.onWindowFocusChanged(hasFocus);
+        // A key that leaves no KEY line behind may simply be going to a different window.
+        // This says whether the home screen still owns input, and which view would get it.
+        logLifecycle("onWindowFocusChanged hasFocus=" + hasFocus
+                + " focus=" + viewName(getCurrentFocus()));
+        if (finishedAsDuplicate) return;
         if (hasFocus && !initialLoadDone) {
             initialLoadDone = true;
-            SharedPreferences p = getSharedPreferences(PREFS_NAME, MODE_PRIVATE);
-            if (p.getBoolean(KEY_AUTOHIDE_BUTTONS, false)) {
-                setButtonsVisible(false);
-            }
-            if (p.getBoolean(KEY_AUTOHIDE_METRICS, false)) {
-                setMetricsVisible(false);
-            }
+            // The restored snapshot decides what is showing now, so this no longer forces
+            // the autohide groups closed on first focus: doing so would discard the state
+            // the app was shut down in. applyVisibilityImmediately has already re-armed the
+            // hide timers via setButtonsVisible/setMetricsVisible, so a group restored
+            // visible still fades out on its own if autohide is on.
+            logLifecycle("initial focus, restored buttons=" + buttonsVisible
+                    + " metrics=" + metricsVisible);
         }
     }
 
@@ -1615,7 +2914,54 @@ public class HomeActivity extends AppCompatActivity {
         return findMetricView((WidgetFrame) child) != null;
     }
 
+    /**
+     * Set when a group was skipped at startup because it was hidden, so the views it would
+     * have created still have to be created the first time it is shown.
+     */
+    private boolean shortcutsPending = false;
+    private boolean metricsPending = false;
+
+    /**
+     * Builds whichever group was skipped at startup. Called on the way to visible, before the
+     * fade, so the views exist by the time anything tries to animate them.
+     *
+     * loadPreferences follows because it is what applies button size and background to the
+     * shortcut children, and at startup it ran before these views existed.
+     */
+    private void inflatePendingGroups(boolean buttons, boolean metrics) {
+        boolean inflated = false;
+        if (buttons && shortcutsPending) {
+            shortcutsPending = false;
+            restoreShortcuts();
+            inflated = true;
+        }
+        if (metrics && metricsPending) {
+            metricsPending = false;
+            restoreMetrics();
+            inflated = true;
+        }
+        if (inflated) {
+            loadPreferences();
+            // Freshly created views arrive VISIBLE at full alpha, so the caller's fade loop
+            // sees nothing to do and they snap onto the screen. Starting them hidden makes
+            // the first reveal after a restart look like every other reveal rather than a
+            // flash of buttons appearing fully formed.
+            for (int i = 0; i < widgetContainer.getChildCount(); i++) {
+                View child = widgetContainer.getChildAt(i);
+                if (child == clockFrame || child == dateFrame || child == mediaFrame) continue;
+                boolean metricFrame = isMetricFrame(child);
+                if (metricFrame ? metrics : buttons) {
+                    child.setAlpha(0f);
+                    child.setVisibility(View.INVISIBLE);
+                }
+            }
+            logLifecycle("inflated deferred group buttons=" + buttons + " metrics=" + metrics);
+        }
+    }
+
     private void setButtonsVisible(boolean visible) {
+        buttonsVisible = visible;
+        if (visible) inflatePendingGroups(true, false);
         handler.removeCallbacks(hideButtonsRunnable);
         for (int i = 0; i < widgetContainer.getChildCount(); i++) {
             View child = widgetContainer.getChildAt(i);
@@ -1627,9 +2973,12 @@ public class HomeActivity extends AppCompatActivity {
                 .getBoolean(KEY_AUTOHIDE_BUTTONS, false)) {
             handler.postDelayed(hideButtonsRunnable, BUTTONS_AUTO_HIDE_DELAY_MS);
         }
+        if (!visible) dropFocusIfHidden();
     }
 
     private void setMetricsVisible(boolean visible) {
+        metricsVisible = visible;
+        if (visible) inflatePendingGroups(false, true);
         handler.removeCallbacks(hideMetricsRunnable);
         for (int i = 0; i < widgetContainer.getChildCount(); i++) {
             View child = widgetContainer.getChildAt(i);
@@ -1640,6 +2989,179 @@ public class HomeActivity extends AppCompatActivity {
                 .getBoolean(KEY_AUTOHIDE_METRICS, false)) {
             handler.postDelayed(hideMetricsRunnable, BUTTONS_AUTO_HIDE_DELAY_MS);
         }
+        if (!visible) dropFocusIfHidden();
+    }
+
+    /**
+     * Takes the highlight down when the thing it was on has just been hidden.
+     *
+     * Without this an autohide left the border floating over an empty patch of wallpaper, and
+     * worse, focusedWidget still pointed at a hidden button, so the next centre press
+     * activated something that was not on screen.
+     *
+     * The test is the group's own visible flag, not the view's. A hide starts a 300ms fade and
+     * only flips the child to INVISIBLE when it finishes, so at the moment this runs the view
+     * is still VISIBLE and asking the focus list would always answer "still there".
+     *
+     * The media controls are not affected: they belong to neither autohide group, so a
+     * highlight on a transport button survives the buttons and metrics going away.
+     */
+    private void dropFocusIfHidden() {
+        if (focusedWidget == null) return;
+        if (isMediaControl(focusedWidget)) return;
+        // Anything that is not a metric frame is hidden with the buttons, which is how
+        // setButtonsVisible partitions the container.
+        boolean groupVisible = isMetricFrame(focusedWidget) ? metricsVisible : buttonsVisible;
+        if (groupVisible) return;
+        handler.removeCallbacks(hideFocusRunnable);
+        focusedWidget = null;
+        if (focusHighlight != null) {
+            focusHighlight.animate().cancel();
+            focusHighlight.setVisibility(View.GONE);
+            focusHighlight.setAlpha(1f);
+        }
+        logLifecycle("focus highlight dropped, its widget was hidden");
+    }
+
+    /**
+     * Records what is on screen so the next launch can reproduce it.
+     *
+     * Written from onPause rather than onDestroy: onDestroy is not guaranteed to run when the
+     * process is killed, and onPause is the last callback that always does. The media position
+     * is recomputed here rather than read from the seek bar, so it accounts for however long
+     * the track has been playing since the session last reported a position.
+     */
+    private void saveSessionSnapshot() {
+        SharedPreferences prefs = getSharedPreferences(PREFS_NAME, MODE_PRIVATE);
+        // With autohide on, visible is not a resting state: it is a reveal with a ten second
+        // timer already counting down on it. Persisting that made a restart show the buttons
+        // and then hide them again, which is the flash after coming back. What is worth
+        // restoring is the state the screen settles into, and with autohide on that is hidden.
+        boolean buttons = buttonsVisible && !prefs.getBoolean(KEY_AUTOHIDE_BUTTONS, false);
+        boolean metrics = metricsVisible && !prefs.getBoolean(KEY_AUTOHIDE_METRICS, false);
+        prefs.edit()
+                .putBoolean(KEY_SNAP_BUTTONS_VISIBLE, buttons)
+                .putBoolean(KEY_SNAP_METRICS_VISIBLE, metrics)
+                .apply();
+        saveMediaSnapshot(true);
+        EventLog.log("MEDIA", "snapshot buttons=" + buttons + " metrics=" + metrics);
+    }
+
+    /** Shortest gap between unforced media writes, so a progress tick cannot thrash prefs. */
+    private static final long MEDIA_SNAPSHOT_INTERVAL_MS = 10_000;
+    private long lastMediaSnapshotAt = 0;
+
+    /**
+     * Records the current track so it can be put back on screen after a restart.
+     *
+     * Written whenever the track or the transport state changes, and periodically while
+     * playing, rather than only from onPause. On a head unit the power can be cut with the
+     * ignition, and onPause does not run for that: anything saved only on the way out would be
+     * whatever was playing the last time the unit was shut down politely.
+     *
+     * @param force write regardless of the interval, for a genuine change of state
+     */
+    private void saveMediaSnapshot(boolean force) {
+        long now = android.os.SystemClock.elapsedRealtime();
+        if (!force && now - lastMediaSnapshotAt < MEDIA_SNAPSHOT_INTERVAL_MS) return;
+        lastMediaSnapshotAt = now;
+
+        long position = 0;
+        long duration = 0;
+        if (activeMediaController != null) {
+            PlaybackState state = activeMediaController.getPlaybackState();
+            MediaMetadata metadata = activeMediaController.getMetadata();
+            if (metadata != null) {
+                duration = metadata.getLong(MediaMetadata.METADATA_KEY_DURATION);
+            }
+            if (state != null) {
+                position = state.getPosition();
+                // The reported position is as of the last update, so a playing track has run
+                // on since; without this the restored position lags by however long that was.
+                if (isPlaying && state.getLastPositionUpdateTime() > 0) {
+                    long elapsed = now - state.getLastPositionUpdateTime();
+                    position += (long) (elapsed * state.getPlaybackSpeed());
+                }
+                if (duration > 0) position = Math.min(position, duration);
+            }
+        }
+        getSharedPreferences(PREFS_NAME, MODE_PRIVATE).edit()
+                .putString(KEY_SNAP_MEDIA_TITLE, mediaTitle.getText().toString())
+                .putString(KEY_SNAP_MEDIA_ARTIST, mediaArtist.getText().toString())
+                .putBoolean(KEY_SNAP_MEDIA_PLAYING, isPlaying)
+                .putLong(KEY_SNAP_MEDIA_POSITION, position)
+                .putLong(KEY_SNAP_MEDIA_DURATION, duration)
+                .apply();
+    }
+
+    /**
+     * Paints the last known state before any live session has connected, so the first frame
+     * shows the track that was playing rather than an empty media frame that fills in a
+     * moment later. Everything here is overwritten as soon as the real session arrives.
+     */
+    private void restoreSessionSnapshot() {
+        SharedPreferences prefs = getSharedPreferences(PREFS_NAME, MODE_PRIVATE);
+        buttonsVisible = prefs.getBoolean(KEY_SNAP_BUTTONS_VISIBLE, true);
+        metricsVisible = prefs.getBoolean(KEY_SNAP_METRICS_VISIBLE, true);
+
+        mediaTitle.setText(prefs.getString(KEY_SNAP_MEDIA_TITLE, ""));
+        mediaArtist.setText(prefs.getString(KEY_SNAP_MEDIA_ARTIST, ""));
+        isPlaying = prefs.getBoolean(KEY_SNAP_MEDIA_PLAYING, false);
+        btnPlayPause.setImageResource(isPlaying ? R.drawable.ic_pause : R.drawable.ic_play);
+
+        long position = prefs.getLong(KEY_SNAP_MEDIA_POSITION, 0);
+        long duration = prefs.getLong(KEY_SNAP_MEDIA_DURATION, 0);
+        mediaTimeTotal.setText(formatTime(duration));
+        mediaTimeElapsed.setText(formatTime(position));
+        if (duration > 0) mediaSeekBar.setProgress((float) position / duration);
+
+        // Decoded off the main thread: this runs during onCreate and the file is a full
+        // album cover. If the session connects first its artwork wins, hence the recheck.
+        File artFile = new File(getFilesDir(), MEDIA_ART_CACHE);
+        if (!artFile.exists()) {
+            showLastMediaAppArt();
+            return;
+        }
+        executor.execute(() -> {
+            Bitmap art = BitmapFactory.decodeFile(artFile.getAbsolutePath());
+            if (art == null) return;
+            handler.post(() -> {
+                if (liveMediaArtApplied) return;
+                mediaArt.setScaleType(ImageView.ScaleType.CENTER_CROP);
+                mediaArt.setImageAlpha(255);
+                mediaArt.setImageBitmap(art);
+            });
+        });
+    }
+
+    /** Writes the artwork aside so the next launch has something to show immediately. */
+    private void cacheMediaArt(Bitmap art, String key) {
+        if (art == null || key == null || key.equals(cachedArtKey)) return;
+        cachedArtKey = key;
+        Bitmap copy = art.copy(Bitmap.Config.ARGB_8888, false);
+        if (copy == null) return;
+        executor.execute(() -> {
+            File out = new File(getFilesDir(), MEDIA_ART_CACHE);
+            try (java.io.FileOutputStream fos = new java.io.FileOutputStream(out)) {
+                copy.compress(Bitmap.CompressFormat.PNG, 100, fos);
+            } catch (java.io.IOException e) {
+                EventLog.log("MEDIA", "art cache failed: " + e);
+            }
+        });
+    }
+
+    /** Applies a visibility state with no fade, for restoring rather than reacting. */
+    private void applyVisibilityImmediately(boolean buttons, boolean metrics) {
+        for (int i = 0; i < widgetContainer.getChildCount(); i++) {
+            View child = widgetContainer.getChildAt(i);
+            if (child == clockFrame || child == dateFrame || child == mediaFrame) continue;
+            boolean target = isMetricFrame(child) ? metrics : buttons;
+            child.animate().cancel();
+            child.setAlpha(target ? 1f : 0f);
+            child.setVisibility(target ? View.VISIBLE : View.INVISIBLE);
+        }
+        setButtonsVisible(buttons);
+        setMetricsVisible(metrics);
     }
 
     private void animateVisibility(View child, boolean visible) {
@@ -1783,14 +3305,13 @@ public class HomeActivity extends AppCompatActivity {
         mediaControlsContainer = mediaFrame.findViewById(R.id.mediaControlsContainer);
         mediaArt = mediaFrame.findViewById(R.id.mediaArt);
         mediaArt.setOnClickListener(v -> {
-            if (activeMediaController != null) {
-                String pkg = activeMediaController.getPackageName();
-                Intent launch = getPackageManager().getLaunchIntentForPackage(pkg);
-                if (launch != null) {
-                    launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-                    startActivity(launch);
-                }
-            }
+            // With no live session, fall back to whichever app played last, so the
+            // artwork slot doubles as a launcher for it.
+            String pkg = (activeMediaController != null)
+                    ? activeMediaController.getPackageName()
+                    : getSharedPreferences(PREFS_NAME, MODE_PRIVATE)
+                            .getString(KEY_LAST_MEDIA_PACKAGE, null);
+            launchMediaApp(pkg);
         });
         // Make artwork square after layout
         mediaControlsContainer.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> {
@@ -1928,9 +3449,21 @@ public class HomeActivity extends AppCompatActivity {
                 getSharedPreferences(PREFS_NAME, MODE_PRIVATE).edit()
                         .putString(KEY_LAST_MEDIA_PACKAGE, pkg).apply();
             }
+            // connectToMediaSession() re-runs on every resume, so only log a genuine
+            // change of session rather than once per resume.
+            if (!java.util.Objects.equals(pkg, loggedMediaPackage)) {
+                EventLog.log("MEDIA", "session start pkg=" + pkg);
+                loggedMediaPackage = pkg;
+            }
         } else {
             mediaControlsContainer.setVisibility(alwaysShow ? View.VISIBLE : View.GONE);
             isPlaying = false;
+            // Clears the stale track text and swaps in the dimmed last-app icon.
+            updateMediaMetadata(null);
+            if (loggedMediaPackage != null) {
+                EventLog.log("MEDIA", "session ended pkg=" + loggedMediaPackage);
+                loggedMediaPackage = null;
+            }
         }
     }
 
@@ -1938,7 +3471,7 @@ public class HomeActivity extends AppCompatActivity {
         if (metadata == null) {
             mediaTitle.setText("");
             mediaArtist.setText("");
-            mediaArt.setImageDrawable(null);
+            showLastMediaAppArt();
             return;
         }
         CharSequence title = metadata.getText(MediaMetadata.METADATA_KEY_TITLE);
@@ -1948,10 +3481,55 @@ public class HomeActivity extends AppCompatActivity {
 
         Bitmap art = metadata.getBitmap(MediaMetadata.METADATA_KEY_ART);
         if (art == null) art = metadata.getBitmap(MediaMetadata.METADATA_KEY_ALBUM_ART);
-        mediaArt.setImageBitmap(art);
+        if (art != null) {
+            liveMediaArtApplied = true;
+            mediaArt.setScaleType(ImageView.ScaleType.CENTER_CROP);
+            mediaArt.setImageAlpha(255);
+            mediaArt.setImageBitmap(art);
+            cacheMediaArt(art, title + " " + artist);
+        } else {
+            showLastMediaAppArt();
+        }
 
         long duration = metadata.getLong(MediaMetadata.METADATA_KEY_DURATION);
         mediaTimeTotal.setText(formatTime(duration));
+        // A new track is exactly the state worth surviving a power cut, so this one is forced.
+        saveMediaSnapshot(true);
+    }
+
+    private void launchMediaApp(String pkg) {
+        if (pkg == null) return;
+        Intent launch = getPackageManager().getLaunchIntentForPackage(pkg);
+        if (launch == null) {
+            EventLog.log("MEDIA", "no launch intent for " + pkg);
+            return;
+        }
+        EventLog.log("MEDIA", "launch " + pkg);
+        launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        startActivity(launch);
+    }
+
+    /**
+     * With no album art to show, stand in the last media app's own icon, dimmed, as a
+     * hint that tapping the artwork will launch it.
+     */
+    private void showLastMediaAppArt() {
+        String pkg = getSharedPreferences(PREFS_NAME, MODE_PRIVATE)
+                .getString(KEY_LAST_MEDIA_PACKAGE, null);
+        if (pkg == null) {
+            mediaArt.setImageDrawable(null);
+            return;
+        }
+        // The foreground variant: no coloured slab behind it, and inset so it reads as a hint
+        // rather than as an app icon pretending to be album art.
+        pl.net.xtech.launcher.widget.IconCache.loadForeground(this, pkg, (icon, label) -> {
+            if (liveMediaArtApplied) return;
+            // FIT_CENTER, not the XML's centerCrop: the glyph carries its own margin and a
+            // crop would shave the edges off it.
+            mediaArt.setScaleType(ImageView.ScaleType.FIT_CENTER);
+            mediaArt.setImageBitmap(icon);
+            mediaArt.setImageAlpha(MEDIA_ART_PLACEHOLDER_ALPHA);
+        });
     }
 
     private void updatePlaybackState(PlaybackState state) {
@@ -1959,6 +3537,7 @@ public class HomeActivity extends AppCompatActivity {
         isPlaying = (state.getState() == PlaybackState.STATE_PLAYING);
         btnPlayPause.setImageResource(isPlaying ? R.drawable.ic_pause : R.drawable.ic_play);
         updateMediaProgress();
+        saveMediaSnapshot(true);
     }
 
     private void updateMediaProgress() {
@@ -1982,6 +3561,9 @@ public class HomeActivity extends AppCompatActivity {
             mediaSeekBar.setProgress((float) position / duration);
         }
         mediaTimeElapsed.setText(formatTime(position));
+        // Unforced: this runs on the progress tick, and the interval check keeps it to one
+        // write every ten seconds so a restart resumes near where it left off.
+        saveMediaSnapshot(false);
     }
 
     private static String formatTime(long ms) {
@@ -1997,13 +3579,15 @@ public class HomeActivity extends AppCompatActivity {
 
     private void showAddShortcutMenu() {
         CharSequence[] items = {"Bluetooth", "WiFi", "Mobile Data", "Hotspot",
-                "Remote", "All Metrics", "Voice Assistant", "Reboot", "Event Log"};
+                "Remote", "All Metrics", "Voice Assistant", "Reboot", "Event Log",
+                "Share Logcat", "Save Logs to Drive", "Accessibility"};
         String[] types = {
                 ShortcutButton.TYPE_BLUETOOTH, ShortcutButton.TYPE_WIFI,
                 ShortcutButton.TYPE_MOBILE_DATA, ShortcutButton.TYPE_HOTSPOT,
                 ShortcutButton.TYPE_REMOTE, ShortcutButton.TYPE_ALL_METRICS,
                 ShortcutButton.TYPE_VOICE, ShortcutButton.TYPE_REBOOT,
-                ShortcutButton.TYPE_EVENT_LOG};
+                ShortcutButton.TYPE_EVENT_LOG, ShortcutButton.TYPE_LOGCAT,
+                ShortcutButton.TYPE_LOG_DRIVE, ShortcutButton.TYPE_ACCESSIBILITY};
         new androidx.appcompat.app.AlertDialog.Builder(this)
                 .setTitle(R.string.menu_add_shortcut)
                 .setItems(items, (dialog, which) -> {
@@ -2079,13 +3663,13 @@ public class HomeActivity extends AppCompatActivity {
         layout.addView(nameEdit);
 
         android.widget.Spinner protoSpinner = new android.widget.Spinner(this);
-        String[] protocols = {"http", "tcp", "udp"};
+        String[] protocols = {"http", "tcp", "udp", "ble"};
         protoSpinner.setAdapter(new android.widget.ArrayAdapter<>(this,
                 android.R.layout.simple_spinner_dropdown_item, protocols));
         layout.addView(protoSpinner);
 
         android.widget.EditText urlEdit = new android.widget.EditText(this);
-        urlEdit.setHint("URL (http) or Host (tcp/udp)");
+        urlEdit.setHint("URL (http) or Host (tcp/udp), unused for ble");
         urlEdit.setInputType(android.text.InputType.TYPE_CLASS_TEXT);
         layout.addView(urlEdit);
 
@@ -2100,8 +3684,27 @@ public class HomeActivity extends AppCompatActivity {
                 android.R.layout.simple_spinner_dropdown_item, methods));
         layout.addView(methodSpinner);
 
+        // ble uses only the name and the payload: the target is the device configured in
+        // Settings, and the destination is its write characteristic. Disabling the fields
+        // it ignores is cheaper than explaining them.
+        protoSpinner.setOnItemSelectedListener(
+                new android.widget.AdapterView.OnItemSelectedListener() {
+                    @Override
+                    public void onItemSelected(android.widget.AdapterView<?> parent,
+                            View view, int position, long id) {
+                        boolean ble = "ble".equals(protocols[position]);
+                        urlEdit.setEnabled(!ble);
+                        portEdit.setEnabled(!ble);
+                        methodSpinner.setEnabled(!ble);
+                    }
+
+                    @Override
+                    public void onNothingSelected(android.widget.AdapterView<?> parent) {
+                    }
+                });
+
         android.widget.EditText bodyEdit = new android.widget.EditText(this);
-        bodyEdit.setHint("Body / payload (optional)");
+        bodyEdit.setHint("Body / payload (sent as a line for ble)");
         bodyEdit.setInputType(android.text.InputType.TYPE_CLASS_TEXT
                 | android.text.InputType.TYPE_TEXT_FLAG_MULTI_LINE);
         bodyEdit.setMinLines(2);
@@ -2117,7 +3720,10 @@ public class HomeActivity extends AppCompatActivity {
                         cfg.put("name", name.isEmpty() ? "Remote" : name);
                         String proto = protocols[protoSpinner.getSelectedItemPosition()];
                         cfg.put("protocol", proto);
-                        if ("http".equals(proto)) {
+                        if ("ble".equals(proto)) {
+                            // Nothing to record: the device comes from BleConfig and the
+                            // characteristic from the source settings.
+                        } else if ("http".equals(proto)) {
                             cfg.put("url", urlEdit.getText().toString().trim());
                             cfg.put("method", methods[methodSpinner.getSelectedItemPosition()]);
                         } else {
@@ -2160,6 +3766,9 @@ public class HomeActivity extends AppCompatActivity {
         WidgetFrame frame = wrapShortcutInFrame(btn);
         FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(size, size);
         frame.setLayoutParams(lp);
+        int[] spot = findFreeSpot(size, size);
+        frame.setX(spot[0]);
+        frame.setY(spot[1]);
         widgetContainer.addView(frame);
         saveShortcuts();
     }
@@ -2176,6 +3785,11 @@ public class HomeActivity extends AppCompatActivity {
     }
 
     private WidgetFrame wrapShortcutInFrame(ShortcutButton btn) {
+        // Applied here rather than in each caller: this is the one path both a freshly
+        // added button and a restored one take, so a new button honours the setting
+        // immediately instead of showing its label until the next loadPreferences.
+        btn.setShowLabel(getSharedPreferences(PREFS_NAME, MODE_PRIVATE)
+                .getBoolean(KEY_BUTTON_LABEL, true));
         WidgetFrame frame = new WidgetFrame(this);
         frame.setLocked(editLocked);
         frame.addView(btn, new FrameLayout.LayoutParams(
@@ -2208,26 +3822,85 @@ public class HomeActivity extends AppCompatActivity {
         return frame;
     }
 
-    private static final String[][] FA_ICONS = {
-            {"\uf015", "Home"}, {"\uf013", "Gear"}, {"\uf011", "Power"},
-            {"\uf017", "Clock"}, {"\uf0e7", "Bolt"}, {"\uf06d", "Fire"},
-            {"\uf043", "Droplet"}, {"\uf185", "Sun"}, {"\uf186", "Moon"},
-            {"\uf0c2", "Cloud"}, {"\uf2dc", "Snowflake"}, {"\uf72e", "Temp"},
-            {"\uf1eb", "WiFi"}, {"\uf293", "Bluetooth"}, {"\uf012", "Signal"},
-            {"\uf3c5", "Map Pin"}, {"\uf018", "Road"}, {"\uf1b9", "Car"},
-            {"\uf5b0", "Caravan"}, {"\uf21a", "Ship"}, {"\uf072", "Plane"},
-            {"\uf7d9", "Campground"}, {"\uf6fc", "Mountain"}, {"\uf578", "Tree"},
-            {"\uf244", "Battery 0"}, {"\uf243", "Battery 25"}, {"\uf242", "Battery 50"},
-            {"\uf241", "Battery 75"}, {"\uf240", "Battery Full"}, {"\uf0e4", "Gauge"},
-            {"\uf130", "Mic"}, {"\uf028", "Volume"}, {"\uf001", "Music"},
-            {"\uf04b", "Play"}, {"\uf04c", "Pause"}, {"\uf04d", "Stop"},
-            {"\uf049", "Prev"}, {"\uf050", "Next"}, {"\uf021", "Refresh"},
-            {"\uf002", "Search"}, {"\uf030", "Camera"}, {"\uf03e", "Image"},
-            {"\uf0eb", "Lightbulb"}, {"\uf06e", "Eye"}, {"\uf023", "Lock"},
-            {"\uf09c", "Unlock"}, {"\uf071", "Warning"}, {"\uf05a", "Info"},
-            {"\uf00c", "Check"}, {"\uf00d", "X"}, {"\uf067", "Plus"},
-            {"\uf068", "Minus"}, {"\uf0a9", "Arrow R"}, {"\uf0a8", "Arrow L"},
-            {"\uf062", "Arrow Up"}, {"\uf063", "Arrow Dn"}, {"\uf0c9", "Bars"},
+    /**
+     * Icons offered by the picker, as {glyph, label} pairs. Generated from the font's
+     * own codepoints table, so every entry is known to exist in the face: a name that
+     * does not resolve is dropped at generation time rather than drawn as a tofu box.
+     */
+    private static final String[][] MATERIAL_ICONS = {
+            // Navigation and travel
+            {"\ue55d", "Navigate"}, {"\ue569", "Near Me"}, {"\ue55c", "Locate"},
+            {"\ue55f", "Place"}, {"\ue55e", "Pin"}, {"\ue55b", "Map"},
+            {"\ue87a", "Explore"}, {"\ue52e", "Directions"}, {"\ueacd", "Route"},
+            {"\uf184", "Alt Route"}, {"\ue565", "Traffic"}, {"\ueb91", "Signpost"},
+            {"\ue153", "Flag"}, {"\ue564", "Terrain"}, {"\ue50a", "Hiking"},
+            {"\uea99", "Forest"}, {"\ueb3e", "Beach"}, {"\ue3f7", "Landscape"},
+            // Vehicle
+            {"\ue531", "Car"}, {"\ue642", "RV Hookup"}, {"\ueb3c", "Camper"},
+            {"\ue558", "Truck"}, {"\ue9f9", "Bike"}, {"\ueb29", "Cycle"},
+            {"\uea56", "Service"}, {"\uea55", "Rental"}, {"\ue9e4", "Speed"},
+            {"\ue546", "Fuel"}, {"\ue56d", "EV Charge"}, {"\ue54f", "Parking"},
+            {"\uebc8", "Tyre"}, {"\uec15", "Oil"}, {"\uec13", "Propane"},
+            {"\ue798", "Water"}, {"\uea0b", "Power"}, {"\ue1a4", "Battery"},
+            {"\ue1a3", "Charging"}, {"\uf102", "Electrics"},
+            // Climate
+            {"\uf076", "Thermostat"}, {"\ue1ff", "Temp"}, {"\ueb3b", "AC"},
+            {"\uefd8", "Air"}, {"\uec18", "Heat Pump"}, {"\uef55", "Heat"},
+            {"\ue430", "Sun"}, {"\ue51c", "Moon"}, {"\ue518", "Light"},
+            {"\ue2bd", "Cloud"}, {"\uf1ad", "Rain"}, {"\uebd3", "Cold"},
+            {"\uf084", "Humidity"}, {"\ue176", "Waves"}, {"\ue94d", "Pressure"},
+            // Media
+            {"\ue037", "Play"}, {"\ue034", "Pause"}, {"\ue047", "Stop"},
+            {"\ue044", "Next"}, {"\ue045", "Previous"}, {"\ue01f", "Forward"},
+            {"\ue020", "Rewind"}, {"\ue050", "Volume"}, {"\ue04f", "Mute"},
+            {"\ue405", "Music"}, {"\ue03d", "Playlist"}, {"\ue030", "Library"},
+            {"\ue03e", "Radio"}, {"\uf048", "Podcast"}, {"\uf01f", "Headphones"},
+            {"\ue029", "Mic"}, {"\ue02b", "Mic Off"}, {"\ue04b", "Video"},
+            {"\ue02c", "Movie"}, {"\ue333", "TV"}, {"\ue307", "Cast"},
+            {"\ue32d", "Speaker"}, {"\ue60f", "BT Audio"}, {"\ue01d", "Equalizer"},
+            // Connectivity
+            {"\ue63e", "WiFi"}, {"\ue648", "WiFi Off"}, {"\ue1e2", "Hotspot"},
+            {"\ue1a7", "Bluetooth"}, {"\ue1a8", "BT Linked"}, {"\ue202", "Cellular"},
+            {"\ue1b9", "Network"}, {"\ue328", "Router"}, {"\ueb2f", "LAN"},
+            {"\ue1e0", "USB"}, {"\ue1bb", "NFC"}, {"\ueb3a", "Satellite"},
+            {"\uebba", "Tower"}, {"\ue1b3", "GPS"}, {"\ue62f", "VPN"},
+            {"\ueb5a", "Cloud Sync"}, {"\ue80b", "Internet"}, {"\uf067", "No Signal"},
+            // System
+            {"\ue8b8", "Settings"}, {"\ue429", "Tune"}, {"\ue869", "Tools"},
+            {"\ue8ac", "Power"}, {"\uf053", "Restart"}, {"\ue897", "Lock"},
+            {"\ue898", "Unlock"}, {"\ue8f4", "Show"}, {"\ue8f5", "Hide"},
+            {"\ue3ab", "Brightness"}, {"\ue1c1", "Rotate"}, {"\ue5c3", "Apps"},
+            {"\ue871", "Dashboard"}, {"\ue75e", "Widgets"}, {"\ue88a", "Home"},
+            {"\ue5d2", "Menu"}, {"\ueae1", "More"}, {"\ue5d5", "Refresh"},
+            {"\ue627", "Sync"}, {"\uf090", "Download"}, {"\uf09b", "Upload"},
+            {"\ue2c3", "To Cloud"}, {"\ue2c0", "From Cloud"}, {"\ue6b8", "Share"},
+            {"\ue2c7", "Folder"}, {"\ue873", "Document"}, {"\ue0ee", "Log"},
+            {"\uef6e", "Report"}, {"\ue868", "Bug"}, {"\ueb8e", "Terminal"},
+            {"\ue86f", "Code"}, {"\ue322", "CPU"}, {"\ue1db", "Storage"},
+            {"\ue30d", "Board"}, {"\ue92c", "Access"}, {"\ue913", "Touch"},
+            // Communication
+            {"\ue0cd", "Phone"}, {"\ue0b0", "Call"}, {"\ue0c9", "Message"},
+            {"\ue0b7", "Chat"}, {"\ue0be", "Email"}, {"\ue0ba", "Contacts"},
+            {"\ue7f4", "Alerts"}, {"\ue7f6", "Silent"}, {"\uef49", "Announce"},
+            // Time and weather
+            {"\ue8b5", "Clock"}, {"\ue855", "Alarm"}, {"\ue425", "Timer"},
+            {"\ue935", "Calendar"}, {"\ue878", "Event"}, {"\ue889", "History"},
+            {"\ue88b", "Waiting"},
+            // Places
+            {"\ue56c", "Food"}, {"\ue541", "Cafe"}, {"\ue540", "Bar"},
+            {"\ue53a", "Hotel"}, {"\ue547", "Groceries"}, {"\ue8cc", "Shopping"},
+            {"\ue548", "Hospital"}, {"\ue550", "Pharmacy"}, {"\ue53e", "ATM"},
+            {"\ue54a", "Laundry"}, {"\uf061", "Shower"}, {"\ue63d", "Toilets"},
+            {"\ue91d", "Pets"},
+            // Status and misc
+            {"\ue88e", "Info"}, {"\ue887", "Help"}, {"\ue002", "Warning"},
+            {"\ue000", "Error"}, {"\ue86c", "OK"}, {"\ue5c9", "Cancel"},
+            {"\ue838", "Star"}, {"\ue87d", "Favourite"}, {"\ue866", "Bookmark"},
+            {"\ue892", "Label"}, {"\ue8b6", "Search"}, {"\ue412", "Camera"},
+            {"\ue3f4", "Image"}, {"\uef6b", "QR Code"}, {"\uea5f", "Calculator"},
+            {"\ue8e2", "Translate"}, {"\ue894", "Language"}, {"\ue32a", "Security"},
+            {"\ue9e0", "Shield"}, {"\ue73c", "Key"}, {"\ue8ad", "Print"},
+            {"\ueb43", "Fitness"}, {"\uf109", "Medical"}, {"\ue1eb", "Emergency"}
     };
 
     private int getThemeTextColor() {
@@ -2243,11 +3916,13 @@ public class HomeActivity extends AppCompatActivity {
         int gap = (int) (6 * dp);
         int pad = (int) (12 * dp);
 
-        android.graphics.Typeface fa = android.graphics.Typeface.createFromAsset(getAssets(), "fa-solid-900.ttf");
+        // The shared, once-per-process face rather than a fresh parse of the asset:
+        // this dialog builds a grid of cells and each one would otherwise pay for it.
+        android.graphics.Typeface fa = ShortcutButton.iconFont(this);
 
         android.widget.GridLayout grid = new android.widget.GridLayout(this);
         grid.setColumnCount(cols);
-        grid.setRowCount((FA_ICONS.length + cols - 1) / cols);
+        grid.setRowCount((MATERIAL_ICONS.length + cols - 1) / cols);
         grid.setPadding(pad, pad, pad, pad);
 
         android.widget.ScrollView scroll = new android.widget.ScrollView(this);
@@ -2264,9 +3939,9 @@ public class HomeActivity extends AppCompatActivity {
 
         int textColor = getThemeTextColor();
 
-        for (int idx = 0; idx < FA_ICONS.length; idx++) {
-            String unicode = FA_ICONS[idx][0];
-            String name = FA_ICONS[idx][1];
+        for (int idx = 0; idx < MATERIAL_ICONS.length; idx++) {
+            String unicode = MATERIAL_ICONS[idx][0];
+            String name = MATERIAL_ICONS[idx][1];
 
             TextView cell = new TextView(this);
             cell.setText(unicode);
@@ -2274,6 +3949,13 @@ public class HomeActivity extends AppCompatActivity {
             cell.setTextSize(22);
             cell.setTextColor(textColor);
             cell.setGravity(Gravity.CENTER);
+            // The label column was being read into an unused local. A grid of 184 identical
+            // cells is impossible to navigate by touch exploration without it, and it gives
+            // the long-press tooltip something to say.
+            cell.setContentDescription(name);
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                cell.setTooltipText(name);
+            }
 
             android.graphics.drawable.GradientDrawable cellBg = new android.graphics.drawable.GradientDrawable();
             cellBg.setCornerRadius(10 * dp);
@@ -2298,6 +3980,12 @@ public class HomeActivity extends AppCompatActivity {
     }
 
     private void saveShortcuts() {
+        // Nothing legitimate to write while the group is still uninflated: the container holds
+        // none of its views, so this would persist an empty list over the real layout.
+        if (shortcutsPending) {
+            logLifecycle("saveShortcuts skipped, group not inflated");
+            return;
+        }
         JSONArray arr = new JSONArray();
         for (int i = 0; i < widgetContainer.getChildCount(); i++) {
             View child = widgetContainer.getChildAt(i);
@@ -2621,17 +4309,67 @@ public class HomeActivity extends AppCompatActivity {
     // Metric server & views
     // -------------------------------------------------------------------------
 
-    private void startMetricServer() {
+    /** Attempts to claim the port before giving up, one per second. */
+    private static final int METRIC_SERVER_MAX_RETRIES = 5;
+    private static final long METRIC_SERVER_RETRY_MS = 1000;
+
+    /**
+     * Whether start() actually bound. NanoHTTPD builds its listener thread only after the
+     * bind succeeds, so calling stop() on a server that failed to start dereferences a null
+     * thread; onDestroy needs this to know the difference.
+     */
+    private boolean metricServerStarted = false;
+    private int metricServerRetries = 0;
+
+    /** A field, not a lambda at the call site, so onDestroy can actually cancel it. */
+    private final Runnable metricServerRetryRunnable = this::bindMetricServer;
+
+    /** Builds the server and publishes its metric map. Binding the socket is deferred. */
+    private void createMetricServer() {
         metricServer = new MetricServer(METRIC_SERVER_PORT);
         metricServer.setOnMetricReceivedListener(metric ->
                 handler.post(() -> onMetricReceived(metric)));
         pl.net.xtech.launcher.metric.MetricsActivity.setMetricsSource(
                 metricServer.getMetrics());
+        // The BLE source files metrics straight into the server rather than posting to
+        // the socket, so it needs the instance. applyConfig is a no-op unless a device
+        // has been chosen and the source switched on.
+        pl.net.xtech.launcher.ble.BleSerialClient ble =
+                pl.net.xtech.launcher.ble.BleSerialClient.get(this);
+        ble.attachServer(metricServer);
+        ble.applyConfig();
+    }
+
+    /**
+     * Binds the metric server, retrying while the port is still held.
+     *
+     * A relaunched home screen runs onCreate before the outgoing instance reaches onDestroy,
+     * so port 8087 can still belong to the previous server and the bind fails EADDRINUSE.
+     * That was silent apart from a logcat stack: the reference stayed non-null, so nothing on
+     * screen suggested the server was missing, and onDestroy then went on to stop it.
+     *
+     * The reference is kept even on failure rather than nulled, because MetricsActivity and
+     * the add-metric menu read the metric map off it and both work whether or not anything is
+     * listening on the socket.
+     */
+    private void bindMetricServer() {
         try {
             metricServer.start();
+            metricServerStarted = true;
             registerMdnsService();
+            EventLog.log("HTTP", "metric server listening on port " + METRIC_SERVER_PORT);
         } catch (IOException e) {
-            android.util.Log.e("Launcher", "Metric server failed to start", e);
+            metricServerStarted = false;
+            if (metricServerRetries++ < METRIC_SERVER_MAX_RETRIES) {
+                EventLog.log("HTTP", "port " + METRIC_SERVER_PORT + " busy, retry "
+                        + metricServerRetries + "/" + METRIC_SERVER_MAX_RETRIES
+                        + " in " + METRIC_SERVER_RETRY_MS + "ms");
+                handler.postDelayed(metricServerRetryRunnable, METRIC_SERVER_RETRY_MS);
+            } else {
+                android.util.Log.e("Launcher", "Metric server failed to start", e);
+                EventLog.log("HTTP", "metric server gave up after "
+                        + METRIC_SERVER_MAX_RETRIES + " retries: " + e);
+            }
         }
     }
 
@@ -2728,6 +4466,31 @@ public class HomeActivity extends AppCompatActivity {
         return null;
     }
 
+    /**
+     * Places metrics that were long-pressed on the all-metrics screen. That screen runs
+     * in its own task, so it leaves ids in a shared pref queue rather than returning a
+     * result; this drains the queue whenever the launcher comes back to the foreground.
+     */
+    private void drainPendingHomeMetrics() {
+        java.util.List<String> ids =
+                pl.net.xtech.launcher.metric.MetricsActivity.drainPendingHomeMetrics(this);
+        if (ids.isEmpty()) return;
+        java.util.Map<String, Metric> source =
+                (metricServer != null) ? metricServer.getMetrics() : null;
+        long ts = System.currentTimeMillis() / 1000;
+        for (String id : ids) {
+            Metric m = (source != null) ? source.get(id) : null;
+            if (m == null) {
+                // Metric has not reported since the queue was written; placeholder until
+                // the next update arrives for this id.
+                m = new Metric(id, id, "-", "", ts);
+            }
+            addMetricView(m);
+            EventLog.log("METRIC", "placed on home: " + id);
+        }
+        updateLocationListening();
+    }
+
     private void addMetricView(Metric metric) {
         if (hasMetricView(metric.id)) return;
         boolean metricBg = getSharedPreferences(PREFS_NAME, MODE_PRIVATE)
@@ -2741,6 +4504,9 @@ public class HomeActivity extends AppCompatActivity {
         WidgetFrame frame = wrapMetricInFrame(mv);
         FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(size, size);
         frame.setLayoutParams(lp);
+        int[] spot = findFreeSpot(size, size);
+        frame.setX(spot[0]);
+        frame.setY(spot[1]);
         widgetContainer.addView(frame);
         saveMetrics();
     }
@@ -2791,6 +4557,11 @@ public class HomeActivity extends AppCompatActivity {
     }
 
     private void saveMetrics() {
+        // As with saveShortcuts: an uninflated group would be written out as an empty list.
+        if (metricsPending) {
+            logLifecycle("saveMetrics skipped, group not inflated");
+            return;
+        }
         JSONArray arr = new JSONArray();
         for (int i = 0; i < widgetContainer.getChildCount(); i++) {
             View child = widgetContainer.getChildAt(i);
@@ -2873,6 +4644,11 @@ public class HomeActivity extends AppCompatActivity {
         WidgetFrame frame = wrapInFrame(hostView, appWidgetId);
         FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(widthPx, heightPx);
         frame.setLayoutParams(lp);
+        // setX/setY rather than margins: saveWidgetLayouts() reads getX()/getY(),
+        // which still returns 0 for a margin-positioned child before it is laid out.
+        int[] spot = findFreeSpot(widthPx, heightPx);
+        frame.setX(spot[0]);
+        frame.setY(spot[1]);
         widgetContainer.addView(frame);
         saveWidgetLayouts();
     }

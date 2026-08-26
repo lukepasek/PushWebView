@@ -1,7 +1,9 @@
 package pl.net.xtech.launcher.widget;
 
 import android.content.Context;
+import android.graphics.Canvas;
 import android.graphics.Color;
+import android.graphics.Paint;
 import android.graphics.drawable.GradientDrawable;
 import android.util.TypedValue;
 import android.view.Gravity;
@@ -14,6 +16,10 @@ public class MetricView extends LinearLayout {
     private final TextView nameView;
     private final TextView valueView;
     private final TextView unitView;
+
+    private final Paint selectionPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final float cornerRadius;
+    private boolean addSelected = false;
 
     public MetricView(Context context, String metricId, String name, String value, String unit) {
         this(context, metricId, name, value, unit, true);
@@ -29,9 +35,14 @@ public class MetricView extends LinearLayout {
         int pad = (int) (8 * density);
         setPadding(pad, pad, pad, pad);
 
+        cornerRadius = 12 * density;
+        selectionPaint.setStyle(Paint.Style.STROKE);
+        selectionPaint.setColor(0xFF4FC3F7);
+        selectionPaint.setStrokeWidth(3 * density);
+
         if (drawBackground) {
             GradientDrawable bg = new GradientDrawable();
-            bg.setCornerRadius(12 * density);
+            bg.setCornerRadius(cornerRadius);
             bg.setColor(0x55000000);
             bg.setStroke((int) (1 * density), 0x66FFFFFF);
             setBackground(bg);
@@ -91,5 +102,26 @@ public class MetricView extends LinearLayout {
     public void updateValue(String value, String unit) {
         valueView.setText(value);
         unitView.setText(unit);
+    }
+
+    /** Draws a rounded outline marking this metric as picked for adding to the home screen. */
+    public void setAddSelected(boolean selected) {
+        if (addSelected == selected) return;
+        addSelected = selected;
+        invalidate();
+    }
+
+    public boolean isAddSelected() {
+        return addSelected;
+    }
+
+    @Override
+    protected void dispatchDraw(Canvas canvas) {
+        super.dispatchDraw(canvas);
+        // After super, so the outline sits above the value text rather than under it.
+        if (!addSelected) return;
+        float inset = selectionPaint.getStrokeWidth() / 2f;
+        canvas.drawRoundRect(inset, inset, getWidth() - inset, getHeight() - inset,
+                cornerRadius, cornerRadius, selectionPaint);
     }
 }

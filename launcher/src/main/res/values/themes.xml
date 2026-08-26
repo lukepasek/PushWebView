@@ -10,6 +10,18 @@
         <item name="android:statusBarColor">@android:color/transparent</item>
         <item name="android:navigationBarColor">@android:color/transparent</item>
         <item name="android:windowLayoutInDisplayCutoutMode">shortEdges</item>
+        <!--
+            No window animation in either direction. @null removes the enter, exit and
+            task-change animations outright rather than shortening them, so a relaunch cuts
+            straight to the content.
+        -->
+        <item name="android:windowAnimationStyle">@null</item>
+        <!--
+            And no starting window: the preview the system draws before the first frame is a
+            blank pane the size of the screen, which reads as a flash between the outgoing app
+            and the restored home screen.
+        -->
+        <item name="android:windowDisablePreview">true</item>
     </style>
 
     <!-- Settings theme — normal action bar for back navigation -->

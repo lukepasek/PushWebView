@@ -10,8 +10,8 @@ android {
         applicationId "pl.net.xtech.rvdashlauncher"
         minSdk 21
         targetSdk 34
-        versionCode 97
-        versionName "2.25"
+        versionCode 177
+        versionName "2.105"
     }
 
     signingConfigs {
@@ -32,9 +32,28 @@ android {
         }
     }
 
+    lint {
+        // AGP 8.4's bundled lint embeds an IntelliJ/UAST runtime that cannot run on
+        // JDK 25: lintVitalAnalyzeRelease dies with "Already disposed: MessageBus" and
+        // reports the JVM version (25.0.1) as the failure. It is not a finding in this
+        // source -- lint never gets far enough to analyse anything. Drop this once AGP
+        // moves to 9.x, whose lint supports JDK 25.
+        checkReleaseBuilds false
+    }
+
     compileOptions {
-        sourceCompatibility JavaVersion.VERSION_1_8
-        targetCompatibility JavaVersion.VERSION_1_8
+        // JDK 25 flags source/target 8 as obsolete. 17 is the highest AGP 8.4 supports
+        // and is desugared by D8 down to minSdk 21.
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+// Release builds list every deprecated call site. Without this javac collapses them
+// into a single "uses or overrides a deprecated API" note with no file or line.
+tasks.withType(JavaCompile).configureEach {
+    if (name.contains('Release')) {
+        options.compilerArgs << '-Xlint:deprecation'
     }
 }
 

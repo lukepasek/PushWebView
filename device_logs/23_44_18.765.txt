@@ -1,0 +1,456 @@
+23:44:18.765 [LIFECYCLE] app=5768.10 onWindowFocusChanged hasFocus=false focus=none
+23:44:18.010 [INPUT] touch ACTION_UP dev=4:TouchScreen src=touchscreen+stylus/0xd002 at=889,66 pointers=1
+23:44:17.969 [INPUT] touch ACTION_DOWN dev=4:TouchScreen src=touchscreen+stylus/0xd002 at=889,66 pointers=1
+23:44:16.693 [INPUT] touch ACTION_UP dev=4:TouchScreen src=touchscreen+stylus/0xd002 at=729,71 pointers=1
+23:44:16.672 [INPUT] touch ACTION_DOWN dev=4:TouchScreen src=touchscreen+stylus/0xd002 at=729,71 pointers=1
+23:44:15.793 [LIFECYCLE] app=5768.10 onWindowFocusChanged hasFocus=true focus=none
+23:44:15.563 [LIFECYCLE] app=5768.10 onResume
+23:44:14.208 [LIFECYCLE] app=5768.10 onRestart
+23:44:04.118 [LIFECYCLE] package android.intent.action.PACKAGE_CHANGED com.google.android.apps.docs
+23:44:03.869 [INPUT] dev 6 "Carlife" vendor=0 product=0 kb=none src=touchscreen+stylus/0xd002 axes=[AXIS_X@touchscreen+stylus/0xd002(0.0..959.9707) AXIS_Y@touchscreen+stylus/0xd002(0.0..539.9835) AXIS_PRESSURE@touchscreen+stylus/0xd002(0.0..1.0)] keys=[none of the probed set]
+23:44:03.861 [INPUT] dev 5 "Control Buttons" vendor=15 product=16 kb=non-alphabetic src=keyboard+stylus/0x4103 keys=[BACK]
+23:44:03.853 [INPUT] dev 4 "TouchScreen" vendor=7 product=d kb=none src=touchscreen+mouse+stylus/0xf002 axes=[AXIS_X@mouse/0x2002(0.0..957.89014) AXIS_Y@mouse/0x2002(0.0..957.89014) AXIS_PRESSURE@mouse/0x2002(0.0..1.0) AXIS_X@touchscreen+stylus/0xd002(0.0..959.00104) AXIS_Y@touchscreen+stylus/0xd002(0.0..539.0019) AXIS_PRESSURE@touchscreen+stylus/0xd002(0.0..1.0)] keys=[none of the probed set]
+23:44:03.841 [INPUT] dev 3 "IAPHidDevice-1" vendor=5ac product=23c kb=non-alphabetic src=keyboard+stylus/0x4103 keys=[MEDIA_NEXT MEDIA_PREVIOUS]
+23:44:03.831 [INPUT] dev 2 "mt63xx-accdet Headset" vendor=0 product=0 kb=non-alphabetic src=keyboard/0x80000101 keys=[VOICE_ASSIST MEDIA_PLAY_PAUSE VOLUME_UP VOLUME_DOWN]
+23:44:03.823 [INPUT] dev -1 "Virtual" vendor=0 product=0 kb=alphabetic virtual src=keyboard+dpad/0x301 keys=[BACK VOICE_ASSIST MEDIA_PLAY_PAUSE MEDIA_NEXT MEDIA_PREVIOUS VOLUME_UP VOLUME_DOWN]
+23:44:03.810 [INPUT] ---- 6 input devices ----
+23:44:03.804 [INPUT] device changed id=2
+23:44:03.797 [INPUT] dev 6 "Carlife" vendor=0 product=0 kb=none src=touchscreen+stylus/0xd002 axes=[AXIS_X@touchscreen+stylus/0xd002(0.0..959.9707) AXIS_Y@touchscreen+stylus/0xd002(0.0..539.9835) AXIS_PRESSURE@touchscreen+stylus/0xd002(0.0..1.0)] keys=[none of the probed set]
+23:44:03.787 [INPUT] dev 5 "Control Buttons" vendor=15 product=16 kb=non-alphabetic src=keyboard+stylus/0x4103 keys=[BACK]
+23:44:03.776 [INPUT] dev 4 "TouchScreen" vendor=7 product=d kb=none src=touchscreen+mouse+stylus/0xf002 axes=[AXIS_X@mouse/0x2002(0.0..957.89014) AXIS_Y@mouse/0x2002(0.0..957.89014) AXIS_PRESSURE@mouse/0x2002(0.0..1.0) AXIS_X@touchscreen+stylus/0xd002(0.0..959.00104) AXIS_Y@touchscreen+stylus/0xd002(0.0..539.0019) AXIS_PRESSURE@touchscreen+stylus/0xd002(0.0..1.0)] keys=[none of the probed set]
+23:44:03.764 [INPUT] dev 3 "IAPHidDevice-1" vendor=5ac product=23c kb=non-alphabetic src=keyboard+stylus/0x4103 keys=[MEDIA_NEXT MEDIA_PREVIOUS]
+23:44:03.757 [INPUT] dev 2 "mt63xx-accdet Headset" vendor=0 product=0 kb=non-alphabetic src=keyboard/0x80000101 keys=[VOICE_ASSIST MEDIA_PLAY_PAUSE VOLUME_UP VOLUME_DOWN]
+23:44:03.746 [INPUT] dev -1 "Virtual" vendor=0 product=0 kb=alphabetic virtual src=keyboard+dpad/0x301 keys=[BACK VOICE_ASSIST MEDIA_PLAY_PAUSE MEDIA_NEXT MEDIA_PREVIOUS VOLUME_UP VOLUME_DOWN]
+23:44:03.738 [INPUT] ---- 6 input devices ----
+23:44:03.734 [INPUT] device changed id=5
+23:44:03.729 [INPUT] dev 6 "Carlife" vendor=0 product=0 kb=none src=touchscreen+stylus/0xd002 axes=[AXIS_X@touchscreen+stylus/0xd002(0.0..959.9707) AXIS_Y@touchscreen+stylus/0xd002(0.0..539.9835) AXIS_PRESSURE@touchscreen+stylus/0xd002(0.0..1.0)] keys=[none of the probed set]
+23:44:03.720 [INPUT] dev 5 "Control Buttons" vendor=15 product=16 kb=non-alphabetic src=keyboard+stylus/0x4103 keys=[BACK]
+23:44:03.709 [INPUT] dev 4 "TouchScreen" vendor=7 product=d kb=none src=touchscreen+mouse+stylus/0xf002 axes=[AXIS_X@mouse/0x2002(0.0..957.89014) AXIS_Y@mouse/0x2002(0.0..957.89014) AXIS_PRESSURE@mouse/0x2002(0.0..1.0) AXIS_X@touchscreen+stylus/0xd002(0.0..959.00104) AXIS_Y@touchscreen+stylus/0xd002(0.0..539.0019) AXIS_PRESSURE@touchscreen+stylus/0xd002(0.0..1.0)] keys=[none of the probed set]
+23:44:03.697 [INPUT] dev 3 "IAPHidDevice-1" vendor=5ac product=23c kb=non-alphabetic src=keyboard+stylus/0x4103 keys=[MEDIA_NEXT MEDIA_PREVIOUS]
+23:44:03.686 [INPUT] dev 2 "mt63xx-accdet Headset" vendor=0 product=0 kb=non-alphabetic src=keyboard/0x80000101 keys=[VOICE_ASSIST MEDIA_PLAY_PAUSE VOLUME_UP VOLUME_DOWN]
+23:44:03.667 [INPUT] dev -1 "Virtual" vendor=0 product=0 kb=alphabetic virtual src=keyboard+dpad/0x301 keys=[BACK VOICE_ASSIST MEDIA_PLAY_PAUSE MEDIA_NEXT MEDIA_PREVIOUS VOLUME_UP VOLUME_DOWN]
+23:44:03.657 [INPUT] ---- 6 input devices ----
+23:44:03.650 [INPUT] device changed id=3
+23:44:03.369 [INPUT] dev 6 "Carlife" vendor=0 product=0 kb=none src=touchscreen+stylus/0xd002 axes=[AXIS_X@touchscreen+stylus/0xd002(0.0..959.9707) AXIS_Y@touchscreen+stylus/0xd002(0.0..539.9835) AXIS_PRESSURE@touchscreen+stylus/0xd002(0.0..1.0)] keys=[none of the probed set]
+23:44:03.358 [INPUT] dev 5 "Control Buttons" vendor=15 product=16 kb=non-alphabetic src=keyboard+stylus/0x4103 keys=[BACK]
+23:44:03.349 [INPUT] dev 4 "TouchScreen" vendor=7 product=d kb=none src=touchscreen+mouse+stylus/0xf002 axes=[AXIS_X@mouse/0x2002(0.0..957.89014) AXIS_Y@mouse/0x2002(0.0..957.89014) AXIS_PRESSURE@mouse/0x2002(0.0..1.0) AXIS_X@touchscreen+stylus/0xd002(0.0..959.00104) AXIS_Y@touchscreen+stylus/0xd002(0.0..539.0019) AXIS_PRESSURE@touchscreen+stylus/0xd002(0.0..1.0)] keys=[none of the probed set]
+23:44:03.335 [INPUT] dev 3 "IAPHidDevice-1" vendor=5ac product=23c kb=non-alphabetic src=keyboard+stylus/0x4103 keys=[MEDIA_NEXT MEDIA_PREVIOUS]
+23:44:03.323 [INPUT] dev 2 "mt63xx-accdet Headset" vendor=0 product=0 kb=non-alphabetic src=keyboard/0x80000101 keys=[VOICE_ASSIST MEDIA_PLAY_PAUSE VOLUME_UP VOLUME_DOWN]
+23:44:03.315 [INPUT] dev -1 "Virtual" vendor=0 product=0 kb=alphabetic virtual src=keyboard+dpad/0x301 keys=[BACK VOICE_ASSIST MEDIA_PLAY_PAUSE MEDIA_NEXT MEDIA_PREVIOUS VOLUME_UP VOLUME_DOWN]
+23:44:03.305 [INPUT] ---- 6 input devices ----
+23:44:03.298 [INPUT] device changed id=2
+23:44:03.292 [INPUT] dev 6 "Carlife" vendor=0 product=0 kb=none src=touchscreen+stylus/0xd002 axes=[AXIS_X@touchscreen+stylus/0xd002(0.0..959.9707) AXIS_Y@touchscreen+stylus/0xd002(0.0..539.9835) AXIS_PRESSURE@touchscreen+stylus/0xd002(0.0..1.0)] keys=[none of the probed set]
+23:44:03.281 [INPUT] dev 5 "Control Buttons" vendor=15 product=16 kb=non-alphabetic src=keyboard+stylus/0x4103 keys=[BACK]
+23:44:03.273 [INPUT] dev 4 "TouchScreen" vendor=7 product=d kb=none src=touchscreen+mouse+stylus/0xf002 axes=[AXIS_X@mouse/0x2002(0.0..957.89014) AXIS_Y@mouse/0x2002(0.0..957.89014) AXIS_PRESSURE@mouse/0x2002(0.0..1.0) AXIS_X@touchscreen+stylus/0xd002(0.0..959.00104) AXIS_Y@touchscreen+stylus/0xd002(0.0..539.0019) AXIS_PRESSURE@touchscreen+stylus/0xd002(0.0..1.0)] keys=[none of the probed set]
+23:44:03.261 [INPUT] dev 3 "IAPHidDevice-1" vendor=5ac product=23c kb=non-alphabetic src=keyboard+stylus/0x4103 keys=[MEDIA_NEXT MEDIA_PREVIOUS]
+23:44:03.251 [INPUT] dev 2 "mt63xx-accdet Headset" vendor=0 product=0 kb=non-alphabetic src=keyboard/0x80000101 keys=[VOICE_ASSIST MEDIA_PLAY_PAUSE VOLUME_UP VOLUME_DOWN]
+23:44:03.239 [INPUT] dev -1 "Virtual" vendor=0 product=0 kb=alphabetic virtual src=keyboard+dpad/0x301 keys=[BACK VOICE_ASSIST MEDIA_PLAY_PAUSE MEDIA_NEXT MEDIA_PREVIOUS VOLUME_UP VOLUME_DOWN]
+23:44:03.225 [INPUT] ---- 6 input devices ----
+23:44:03.218 [INPUT] device changed id=5
+23:44:03.212 [INPUT] dev 6 "Carlife" vendor=0 product=0 kb=none src=touchscreen+stylus/0xd002 axes=[AXIS_X@touchscreen+stylus/0xd002(0.0..959.9707) AXIS_Y@touchscreen+stylus/0xd002(0.0..539.9835) AXIS_PRESSURE@touchscreen+stylus/0xd002(0.0..1.0)] keys=[none of the probed set]
+23:44:03.186 [INPUT] dev 5 "Control Buttons" vendor=15 product=16 kb=non-alphabetic src=keyboard+stylus/0x4103 keys=[BACK]
+23:44:03.174 [INPUT] dev 4 "TouchScreen" vendor=7 product=d kb=none src=touchscreen+mouse+stylus/0xf002 axes=[AXIS_X@mouse/0x2002(0.0..957.89014) AXIS_Y@mouse/0x2002(0.0..957.89014) AXIS_PRESSURE@mouse/0x2002(0.0..1.0) AXIS_X@touchscreen+stylus/0xd002(0.0..959.00104) AXIS_Y@touchscreen+stylus/0xd002(0.0..539.0019) AXIS_PRESSURE@touchscreen+stylus/0xd002(0.0..1.0)] keys=[none of the probed set]
+23:44:03.157 [INPUT] dev 3 "IAPHidDevice-1" vendor=5ac product=23c kb=non-alphabetic src=keyboard+stylus/0x4103 keys=[MEDIA_NEXT MEDIA_PREVIOUS]
+23:44:03.137 [INPUT] dev 2 "mt63xx-accdet Headset" vendor=0 product=0 kb=non-alphabetic src=keyboard/0x80000101 keys=[VOICE_ASSIST MEDIA_PLAY_PAUSE VOLUME_UP VOLUME_DOWN]
+23:44:03.116 [INPUT] dev -1 "Virtual" vendor=0 product=0 kb=alphabetic virtual src=keyboard+dpad/0x301 keys=[BACK VOICE_ASSIST MEDIA_PLAY_PAUSE MEDIA_NEXT MEDIA_PREVIOUS VOLUME_UP VOLUME_DOWN]
+23:44:03.101 [INPUT] ---- 6 input devices ----
+23:44:03.095 [INPUT] device changed id=3
+23:44:02.709 [LIFECYCLE] package android.intent.action.PACKAGE_CHANGED com.google.android.apps.docs
+23:44:02.665 [LIFECYCLE] app=5768.10 onStop
+23:43:57.058 [LIFECYCLE] app=5768.10 onWindowFocusChanged hasFocus=false focus=none
+23:43:56.945 [MEDIA] snapshot buttons=false metrics=true
+23:43:56.934 [LIFECYCLE] app=5768.10 onPause
+23:43:56.926 [LIFECYCLE] app=5768.10 onUserLeaveHint
+23:43:56.745 [INPUT] touch ACTION_UP dev=4:TouchScreen src=touchscreen+stylus/0xd002 at=756,69 pointers=1
+23:43:56.688 [INPUT] touch ACTION_DOWN dev=4:TouchScreen src=touchscreen+stylus/0xd002 at=756,69 pointers=1
+23:43:55.332 [INPUT] touch ACTION_UP dev=4:TouchScreen src=touchscreen+stylus/0xd002 at=679,426 pointers=1
+23:43:55.318 [INPUT] touch ACTION_DOWN dev=4:TouchScreen src=touchscreen+stylus/0xd002 at=679,426 pointers=1
+23:43:52.620 [INPUT] touch ACTION_UP dev=4:TouchScreen src=touchscreen+stylus/0xd002 at=779,128 pointers=1
+23:43:52.604 [INPUT] touch ACTION_DOWN dev=4:TouchScreen src=touchscreen+stylus/0xd002 at=779,128 pointers=1
+23:43:51.446 [LIFECYCLE] app=5768.10 onWindowFocusChanged hasFocus=true focus=none
+23:43:50.610 [LIFECYCLE] app=5768.10 onResume
+23:43:50.600 [INTENT] onNewIntent action=android.intent.action.MAIN cat={android.intent.category.HOME} flags=0x10400100 comp=pl.net.xtech.launcher.HomeActivity extras={android.intent.extra.EXTRA_START_REASON=startDockOrHome android.intent.extra.FROM_HOME_KEY=true}
+23:43:50.516 [LIFECYCLE] app=5768.10 onRestart
+23:41:43.806 [LIFECYCLE] app=5768.10 onStop
+23:41:42.282 [LIFECYCLE] app=5768.10 onWindowFocusChanged hasFocus=false focus=none
+23:41:42.247 [MEDIA] snapshot buttons=false metrics=true
+23:41:42.237 [LIFECYCLE] app=5768.10 onPause
+23:41:42.227 [LIFECYCLE] app=5768.10 onUserLeaveHint
+23:41:42.150 [INPUT] touch ACTION_UP dev=4:TouchScreen src=touchscreen+stylus/0xd002 at=856,465 pointers=1
+23:41:42.140 [INPUT] touch ACTION_DOWN dev=4:TouchScreen src=touchscreen+stylus/0xd002 at=856,465 pointers=1
+23:41:40.549 [LIFECYCLE] app=5768.10 inflated deferred group buttons=true metrics=false
+23:41:40.314 [INPUT] touch ACTION_UP dev=4:TouchScreen src=touchscreen+stylus/0xd002 at=411,423 pointers=1
+23:41:40.304 [INPUT] touch ACTION_DOWN dev=4:TouchScreen src=touchscreen+stylus/0xd002 at=411,423 pointers=1
+23:41:23.000 [INPUT] /system/usr/keylayout has 175 layouts
+23:41:22.993 [INPUT] key layouts sought: [Vendor_0000_Product_0000.kl, Virtual.kl, mt63xx-accdet_Headset.kl, Vendor_05ac_Product_023c.kl, IAPHidDevice-1.kl, Vendor_0015_Product_0016.kl, Control_Buttons.kl]
+23:41:22.980 [INPUT] dev 6 "Carlife" vendor=0 product=0 kb=none src=touchscreen+stylus/0xd002 axes=[AXIS_X@touchscreen+stylus/0xd002(0.0..959.9707) AXIS_Y@touchscreen+stylus/0xd002(0.0..539.9835) AXIS_PRESSURE@touchscreen+stylus/0xd002(0.0..1.0)] keys=[none of the probed set]
+23:41:22.973 [INPUT] dev 5 "Control Buttons" vendor=15 product=16 kb=non-alphabetic src=keyboard+stylus/0x4103 keys=[BACK]
+23:41:22.966 [INPUT] dev 4 "TouchScreen" vendor=7 product=d kb=none src=touchscreen+mouse+stylus/0xf002 axes=[AXIS_X@mouse/0x2002(0.0..957.89014) AXIS_Y@mouse/0x2002(0.0..957.89014) AXIS_PRESSURE@mouse/0x2002(0.0..1.0) AXIS_X@touchscreen+stylus/0xd002(0.0..959.00104) AXIS_Y@touchscreen+stylus/0xd002(0.0..539.0019) AXIS_PRESSURE@touchscreen+stylus/0xd002(0.0..1.0)] keys=[none of the probed set]
+23:41:22.957 [INPUT] dev 3 "IAPHidDevice-1" vendor=5ac product=23c kb=non-alphabetic src=keyboard+stylus/0x4103 keys=[MEDIA_NEXT MEDIA_PREVIOUS]
+23:41:22.949 [INPUT] dev 2 "mt63xx-accdet Headset" vendor=0 product=0 kb=non-alphabetic src=keyboard/0x80000101 keys=[VOICE_ASSIST MEDIA_PLAY_PAUSE VOLUME_UP VOLUME_DOWN]
+23:41:22.942 [INPUT] dev -1 "Virtual" vendor=0 product=0 kb=alphabetic virtual src=keyboard+dpad/0x301 keys=[BACK VOICE_ASSIST MEDIA_PLAY_PAUSE MEDIA_NEXT MEDIA_PREVIOUS VOLUME_UP VOLUME_DOWN]
+23:41:22.923 [INPUT] ---- 6 input devices ----
+23:41:18.094 [HTTP] metric server listening on port 8087
+23:41:17.741 [LIFECYCLE] app=5768.9 onDestroy isFinishing=true isChangingConfigurations=false changing=none task=501
+23:41:17.696 [LIFECYCLE] app=5768.9 onStop
+23:41:17.272 [LIFECYCLE] app=5768.10 initial focus, restored buttons=false metrics=true
+23:41:17.266 [LIFECYCLE] app=5768.10 onWindowFocusChanged hasFocus=true focus=none
+23:41:17.259 [LIFECYCLE] resident service running
+23:41:17.176 [LIFECYCLE] app=5768.10 deferred startup 135ms
+23:41:17.171 [LIFECYCLE] app=5768.10 voice key service NOT enabled, physical keys the platform intercepts will not reach this app
+23:41:17.167 [LIFECYCLE] app=5768.10 voice key service enabled=false running=false accessibilityOn=false
+23:41:17.156 [LOCATION] gpsWidgetOnScreen=false listening=false -- no gps_* widget, so updates stay off
+23:41:17.152 [LOCATION] lastKnown[network]=52.29084,21.05047 alt=116m age=18s
+23:41:17.144 [LOCATION] lastKnown[gps]=52.29118,21.04997 alt=118m age=0s
+23:41:17.125 [LOCATION] servicesEnabled=true gpsProvider=true networkProvider=true
+23:41:17.119 [LOCATION] permissions fine=granted coarse=granted background=granted
+23:41:17.099 [LIFECYCLE] app=5768.10 start #11 uptime=1110634ms
+23:41:17.094 [METRIC] app_starts=11 @ 23:41:17 
+23:41:17.076 [HTTP] port 8087 busy, retry 1/5 in 1000ms
+23:41:17.069 [LIFECYCLE] app=5768.10 app tasks: 2 [id=504 taskId=504 activities=1 top=pl.net.xtech.launcher.HomeActivity base=pl.net.xtech.launcher.HomeActivity] [id=-1 taskId=484 activities=0 base=pl.net.xtech.launcher.HomeActivity]
+23:41:16.802 [LIFECYCLE] app=5768.9 onWindowFocusChanged hasFocus=false focus=none
+23:41:16.750 [MEDIA] session start pkg=com.google.android.youtube
+23:41:16.657 [LIFECYCLE] app=5768.10 onResume
+23:41:16.635 [LIFECYCLE] app=5768.10 startup 436ms: clock=162 media=69 input=83 prefs=54 widgets=2 shortcuts=0 metrics=0 restore=0 seed=57 wireup=9
+23:41:16.630 [INTENT] onCreate action=android.intent.action.MAIN cat={android.intent.category.HOME} flags=0x10000100 comp=pl.net.xtech.launcher.HomeActivity extras={android.intent.extra.EXTRA_START_REASON=noMoreActivities resumeHomeActivity}
+23:41:16.621 [METRIC] app_version=2.85 (157) 
+23:41:16.617 [METRIC] voice_cmd=- 
+23:41:16.612 [METRIC] gps_cardinal=- 
+23:41:16.608 [METRIC] gps_heading=- °
+23:41:16.605 [METRIC] gps_alt=- m
+23:41:16.601 [METRIC] gps_lon=- °
+23:41:16.597 [METRIC] gps_lat=- °
+23:41:16.592 [METRIC] gps_speed=0.0 km/h
+23:41:16.589 [METRIC] power_key=- 
+23:41:16.585 [METRIC] gesture=- 
+23:41:16.581 [METRIC] touch_count=0 
+23:41:16.577 [METRIC] touch_y=0 px
+23:41:16.573 [METRIC] touch_x=0 px
+23:41:16.569 [METRIC] last_key=- 
+23:41:16.202 [LIFECYCLE] app=5768.10 onCreate fresh=true action=android.intent.action.MAIN flags=0x10000100 task=504 taskRoot=true
+23:41:16.111 [MEDIA] snapshot buttons=false metrics=true
+23:41:16.101 [LIFECYCLE] app=5768.9 onPause
+23:41:05.578 [LIFECYCLE] app=5768.9 onWindowFocusChanged hasFocus=true focus=none
+23:41:05.132 [LIFECYCLE] app=5768.9 onResume
+23:41:05.122 [INTENT] onNewIntent action=android.intent.action.MAIN cat={android.intent.category.HOME} flags=0x10400100 comp=pl.net.xtech.launcher.HomeActivity extras={android.intent.extra.EXTRA_START_REASON=startDockOrHome android.intent.extra.FROM_HOME_KEY=true}
+23:41:05.081 [LIFECYCLE] app=5768.9 onRestart
+23:40:34.418 [LIFECYCLE] app=5768.9 onStop
+23:40:31.254 [LIFECYCLE] app=5768.9 onWindowFocusChanged hasFocus=false focus=none
+23:40:31.167 [MEDIA] snapshot buttons=false metrics=true
+23:40:31.147 [LIFECYCLE] app=5768.9 onPause
+23:40:31.132 [LIFECYCLE] app=5768.9 onUserLeaveHint
+23:40:30.819 [INPUT] touch ACTION_UP dev=4:TouchScreen src=touchscreen+stylus/0xd002 at=241,464 pointers=1
+23:40:30.806 [INPUT] touch ACTION_DOWN dev=4:TouchScreen src=touchscreen+stylus/0xd002 at=241,464 pointers=1
+23:40:29.759 [INPUT] touch ACTION_UP dev=4:TouchScreen src=touchscreen+stylus/0xd002 at=310,424 pointers=1
+23:40:29.743 [INPUT] touch ACTION_DOWN dev=4:TouchScreen src=touchscreen+stylus/0xd002 at=310,424 pointers=1
+23:40:23.325 [INPUT] touch ACTION_UP dev=4:TouchScreen src=touchscreen+stylus/0xd002 at=609,292 pointers=1
+23:40:23.271 [INPUT] touch ACTION_DOWN dev=4:TouchScreen src=touchscreen+stylus/0xd002 at=609,292 pointers=1
+23:40:16.437 [INPUT] touch ACTION_UP dev=4:TouchScreen src=touchscreen+stylus/0xd002 at=299,428 pointers=1
+23:40:16.345 [INPUT] touch ACTION_DOWN dev=4:TouchScreen src=touchscreen+stylus/0xd002 at=698,424 pointers=1
+23:40:15.110 [LIFECYCLE] app=5768.9 onWindowFocusChanged hasFocus=true focus=none
+23:40:14.818 [LIFECYCLE] app=5768.9 onResume
+23:40:14.808 [LIFECYCLE] app=5768.9 onRestart
+23:40:03.038 [LIFECYCLE] app=5768.9 onStop
+23:40:02.650 [LIFECYCLE] app=5768.9 onWindowFocusChanged hasFocus=false focus=none
+23:40:01.550 [MEDIA] snapshot buttons=false metrics=true
+23:40:01.540 [LIFECYCLE] app=5768.9 onPause
+23:40:01.531 [LIFECYCLE] app=5768.9 onUserLeaveHint
+23:40:01.483 [METRIC] gesture=swipe_right 
+23:40:01.480 [GESTURE] swipe_right
+23:40:01.476 [INPUT] touch ACTION_UP dev=4:TouchScreen src=touchscreen+stylus/0xd002 at=782,475 pointers=1
+23:40:01.404 [INPUT] touch ACTION_DOWN dev=4:TouchScreen src=touchscreen+stylus/0xd002 at=317,478 pointers=1
+23:39:59.847 [LIFECYCLE] app=5768.9 onWindowFocusChanged hasFocus=true focus=none
+23:39:30.215 [LIFECYCLE] app=5768.9 onWindowFocusChanged hasFocus=false focus=none
+23:39:29.589 [INPUT] touch ACTION_UP dev=4:TouchScreen src=touchscreen+stylus/0xd002 at=857,71 pointers=1
+23:39:29.580 [INPUT] touch ACTION_DOWN dev=4:TouchScreen src=touchscreen+stylus/0xd002 at=857,71 pointers=1
+23:39:27.281 [INPUT] touch ACTION_UP dev=4:TouchScreen src=touchscreen+stylus/0xd002 at=702,58 pointers=1
+23:39:27.252 [INPUT] touch ACTION_DOWN dev=4:TouchScreen src=touchscreen+stylus/0xd002 at=702,58 pointers=1
+23:39:19.085 [LIFECYCLE] app=5768.9 onWindowFocusChanged hasFocus=true focus=none
+23:39:18.748 [LIFECYCLE] app=5768.9 onResume
+23:39:18.736 [LIFECYCLE] app=5768.9 onRestart
+23:39:17.555 [LIFECYCLE] app=5768.9 onStop
+23:39:14.267 [LIFECYCLE] app=5768.9 onWindowFocusChanged hasFocus=false focus=none
+23:39:14.210 [MEDIA] snapshot buttons=false metrics=true
+23:39:14.197 [LIFECYCLE] app=5768.9 onPause
+23:39:14.185 [LIFECYCLE] app=5768.9 onUserLeaveHint
+23:39:13.997 [INPUT] touch ACTION_UP dev=4:TouchScreen src=touchscreen+stylus/0xd002 at=710,452 pointers=1
+23:39:13.976 [INPUT] touch ACTION_DOWN dev=4:TouchScreen src=touchscreen+stylus/0xd002 at=710,452 pointers=1
+23:39:12.563 [LIFECYCLE] app=5768.9 inflated deferred group buttons=true metrics=false
+23:39:12.326 [INPUT] touch ACTION_UP dev=4:TouchScreen src=touchscreen+stylus/0xd002 at=373,439 pointers=1
+23:39:12.316 [INPUT] touch ACTION_DOWN dev=4:TouchScreen src=touchscreen+stylus/0xd002 at=373,439 pointers=1
+23:39:05.705 [LIFECYCLE] app=5768.9 onWindowFocusChanged hasFocus=true focus=none
+23:39:05.435 [LIFECYCLE] app=5768.9 onResume
+23:39:05.425 [LIFECYCLE] app=5768.9 onRestart
+23:39:03.920 [LIFECYCLE] app=5768.9 onStop
+23:39:03.542 [LIFECYCLE] app=5768.9 onWindowFocusChanged hasFocus=false focus=none
+23:39:02.383 [MEDIA] snapshot buttons=false metrics=true
+23:39:02.372 [LIFECYCLE] app=5768.9 onPause
+23:39:02.366 [LIFECYCLE] app=5768.9 onUserLeaveHint
+23:39:02.329 [METRIC] gesture=swipe_right 
+23:39:02.325 [GESTURE] swipe_right
+23:39:02.322 [INPUT] touch ACTION_UP dev=4:TouchScreen src=touchscreen+stylus/0xd002 at=716,452 pointers=1
+23:39:02.214 [INPUT] touch ACTION_DOWN dev=4:TouchScreen src=touchscreen+stylus/0xd002 at=171,453 pointers=1
+23:38:55.837 [INPUT] /system/usr/keylayout has 175 layouts
+23:38:55.828 [INPUT] key layouts sought: [Vendor_0000_Product_0000.kl, Virtual.kl, mt63xx-accdet_Headset.kl, Vendor_05ac_Product_023c.kl, IAPHidDevice-1.kl, Vendor_0015_Product_0016.kl, Control_Buttons.kl]
+23:38:55.817 [INPUT] dev 6 "Carlife" vendor=0 product=0 kb=none src=touchscreen+stylus/0xd002 axes=[AXIS_X@touchscreen+stylus/0xd002(0.0..959.9707) AXIS_Y@touchscreen+stylus/0xd002(0.0..539.9835) AXIS_PRESSURE@touchscreen+stylus/0xd002(0.0..1.0)] keys=[none of the probed set]
+23:38:55.810 [INPUT] dev 5 "Control Buttons" vendor=15 product=16 kb=non-alphabetic src=keyboard+stylus/0x4103 keys=[BACK]
+23:38:55.804 [INPUT] dev 4 "TouchScreen" vendor=7 product=d kb=none src=touchscreen+mouse+stylus/0xf002 axes=[AXIS_X@mouse/0x2002(0.0..957.89014) AXIS_Y@mouse/0x2002(0.0..957.89014) AXIS_PRESSURE@mouse/0x2002(0.0..1.0) AXIS_X@touchscreen+stylus/0xd002(0.0..959.00104) AXIS_Y@touchscreen+stylus/0xd002(0.0..539.0019) AXIS_PRESSURE@touchscreen+stylus/0xd002(0.0..1.0)] keys=[none of the probed set]
+23:38:55.791 [INPUT] dev 3 "IAPHidDevice-1" vendor=5ac product=23c kb=non-alphabetic src=keyboard+stylus/0x4103 keys=[MEDIA_NEXT MEDIA_PREVIOUS]
+23:38:55.784 [INPUT] dev 2 "mt63xx-accdet Headset" vendor=0 product=0 kb=non-alphabetic src=keyboard/0x80000101 keys=[VOICE_ASSIST MEDIA_PLAY_PAUSE VOLUME_UP VOLUME_DOWN]
+23:38:55.776 [INPUT] dev -1 "Virtual" vendor=0 product=0 kb=alphabetic virtual src=keyboard+dpad/0x301 keys=[BACK VOICE_ASSIST MEDIA_PLAY_PAUSE MEDIA_NEXT MEDIA_PREVIOUS VOLUME_UP VOLUME_DOWN]
+23:38:55.767 [INPUT] ---- 6 input devices ----
+23:38:50.719 [HTTP] metric server listening on port 8087
+23:38:50.595 [LIFECYCLE] app=5768.8 onDestroy isFinishing=true isChangingConfigurations=false changing=none task=492
+23:38:50.553 [LIFECYCLE] app=5768.8 onStop
+23:38:49.737 [LIFECYCLE] app=5768.9 initial focus, restored buttons=false metrics=true
+23:38:49.732 [LIFECYCLE] app=5768.9 onWindowFocusChanged hasFocus=true focus=none
+23:38:49.725 [LIFECYCLE] resident service running
+23:38:49.633 [LIFECYCLE] app=5768.9 deferred startup 128ms
+23:38:49.628 [LIFECYCLE] app=5768.9 voice key service NOT enabled, physical keys the platform intercepts will not reach this app
+23:38:49.624 [LIFECYCLE] app=5768.9 voice key service enabled=false running=false accessibilityOn=false
+23:38:49.615 [LOCATION] gpsWidgetOnScreen=false listening=false -- no gps_* widget, so updates stay off
+23:38:49.611 [LOCATION] lastKnown[network]=52.29133,21.05029 alt=116m age=310s
+23:38:49.602 [LOCATION] lastKnown[gps]=52.29109,21.05002 alt=121m age=1s
+23:38:49.590 [LOCATION] servicesEnabled=true gpsProvider=true networkProvider=true
+23:38:49.582 [LOCATION] permissions fine=granted coarse=granted background=granted
+23:38:49.558 [LIFECYCLE] app=5768.9 start #10 uptime=963092ms
+23:38:49.554 [METRIC] app_starts=10 @ 23:38:49 
+23:38:49.533 [HTTP] port 8087 busy, retry 1/5 in 1000ms
+23:38:49.525 [LIFECYCLE] app=5768.9 app tasks: 2 [id=501 taskId=501 activities=1 top=pl.net.xtech.launcher.HomeActivity base=pl.net.xtech.launcher.HomeActivity] [id=-1 taskId=484 activities=0 base=pl.net.xtech.launcher.HomeActivity]
+23:38:49.490 [LIFECYCLE] app=5768.8 onWindowFocusChanged hasFocus=false focus=none
+23:38:49.255 [MEDIA] session start pkg=com.google.android.youtube
+23:38:49.162 [LIFECYCLE] app=5768.9 onResume
+23:38:49.135 [LIFECYCLE] app=5768.9 startup 425ms: clock=159 media=64 input=84 prefs=51 widgets=0 shortcuts=0 metrics=0 restore=0 seed=57 wireup=10
+23:38:49.130 [INTENT] onCreate action=android.intent.action.MAIN cat={android.intent.category.HOME} flags=0x10000100 comp=pl.net.xtech.launcher.HomeActivity extras={android.intent.extra.EXTRA_START_REASON=noMoreActivities resumeHomeActivity}
+23:38:49.121 [METRIC] app_version=2.85 (157) 
+23:38:49.116 [METRIC] voice_cmd=- 
+23:38:49.112 [METRIC] gps_cardinal=- 
+23:38:49.108 [METRIC] gps_heading=- °
+23:38:49.104 [METRIC] gps_alt=- m
+23:38:49.100 [METRIC] gps_lon=- °
+23:38:49.096 [METRIC] gps_lat=- °
+23:38:49.092 [METRIC] gps_speed=0.0 km/h
+23:38:49.088 [METRIC] power_key=- 
+23:38:49.084 [METRIC] gesture=- 
+23:38:49.080 [METRIC] touch_count=0 
+23:38:49.076 [METRIC] touch_y=0 px
+23:38:49.072 [METRIC] touch_x=0 px
+23:38:49.068 [METRIC] last_key=- 
+23:38:48.713 [LIFECYCLE] app=5768.9 onCreate fresh=true action=android.intent.action.MAIN flags=0x10000100 task=501 taskRoot=true
+23:38:48.603 [MEDIA] snapshot buttons=false metrics=true
+23:38:48.592 [LIFECYCLE] app=5768.8 onPause
+23:38:42.802 [INPUT] touch ACTION_UP dev=4:TouchScreen src=touchscreen+stylus/0xd002 at=34,390 pointers=1
+23:38:42.700 [INPUT] touch ACTION_DOWN dev=4:TouchScreen src=touchscreen+stylus/0xd002 at=34,390 pointers=1
+23:38:39.465 [INPUT] touch ACTION_UP dev=4:TouchScreen src=touchscreen+stylus/0xd002 at=583,445 pointers=1
+23:38:39.400 [INPUT] touch ACTION_DOWN dev=4:TouchScreen src=touchscreen+stylus/0xd002 at=583,445 pointers=1
+23:38:37.362 [LIFECYCLE] app=5768.8 onWindowFocusChanged hasFocus=true focus=none
+23:38:37.012 [MEDIA] session start pkg=com.google.android.youtube
+23:38:36.840 [LIFECYCLE] app=5768.8 onResume
+23:38:36.834 [INTENT] onNewIntent action=android.intent.action.MAIN cat={android.intent.category.HOME} flags=0x10400100 comp=pl.net.xtech.launcher.HomeActivity extras={android.intent.extra.EXTRA_START_REASON=startDockOrHome android.intent.extra.FROM_HOME_KEY=true}
+23:38:36.771 [LIFECYCLE] app=5768.8 onRestart
+23:34:08.969 [LIFECYCLE] app=5768.8 onStop
+23:34:03.397 [LIFECYCLE] app=5768.8 onWindowFocusChanged hasFocus=false focus=none
+23:34:03.333 [MEDIA] snapshot buttons=false metrics=true
+23:34:03.326 [LIFECYCLE] app=5768.8 onPause
+23:34:03.316 [LIFECYCLE] app=5768.8 onUserLeaveHint
+23:34:03.118 [INPUT] touch ACTION_UP dev=4:TouchScreen src=touchscreen+stylus/0xd002 at=854,458 pointers=1
+23:34:02.997 [INPUT] touch ACTION_DOWN dev=4:TouchScreen src=touchscreen+stylus/0xd002 at=865,469 pointers=1
+23:34:01.622 [INPUT] touch ACTION_UP dev=4:TouchScreen src=touchscreen+stylus/0xd002 at=600,448 pointers=1
+23:34:01.611 [INPUT] touch ACTION_DOWN dev=4:TouchScreen src=touchscreen+stylus/0xd002 at=600,448 pointers=1
+23:32:19.861 [LIFECYCLE] app=5768.8 onWindowFocusChanged hasFocus=true focus=none
+23:32:19.733 [LIFECYCLE] app=5768.8 onResume
+23:32:18.976 [LIFECYCLE] app=5768.8 onRestart
+23:32:07.695 [LIFECYCLE] app=5768.8 onStop
+23:31:59.962 [LIFECYCLE] app=5768.8 onWindowFocusChanged hasFocus=false focus=none
+23:31:59.903 [MEDIA] snapshot buttons=false metrics=true
+23:31:59.896 [LIFECYCLE] app=5768.8 onPause
+23:31:59.887 [LIFECYCLE] app=5768.8 onUserLeaveHint
+23:31:59.761 [INPUT] touch ACTION_UP dev=4:TouchScreen src=touchscreen+stylus/0xd002 at=737,74 pointers=1
+23:31:59.686 [INPUT] touch ACTION_DOWN dev=4:TouchScreen src=touchscreen+stylus/0xd002 at=737,74 pointers=1
+23:31:57.906 [INPUT] touch ACTION_UP dev=4:TouchScreen src=touchscreen+stylus/0xd002 at=775,454 pointers=1
+23:31:57.874 [INPUT] touch ACTION_DOWN dev=4:TouchScreen src=touchscreen+stylus/0xd002 at=775,454 pointers=1
+23:31:55.835 [LIFECYCLE] app=5768.8 onWindowFocusChanged hasFocus=true focus=none
+23:31:53.492 [LIFECYCLE] app=5768.8 onResume
+23:31:52.878 [LIFECYCLE] app=5768.8 onRestart
+23:31:50.764 [LIFECYCLE] app=5768.8 onStop
+23:31:42.521 [MEDIA] snapshot buttons=false metrics=true
+23:31:42.514 [LIFECYCLE] app=5768.8 onPause
+23:31:42.504 [LIFECYCLE] app=5768.8 onUserLeaveHint
+23:31:38.559 [LIFECYCLE] app=5768.8 onWindowFocusChanged hasFocus=false focus=none
+23:31:37.985 [INPUT] touch ACTION_UP dev=4:TouchScreen src=touchscreen+stylus/0xd002 at=870,58 pointers=1
+23:31:37.881 [INPUT] touch ACTION_DOWN dev=4:TouchScreen src=touchscreen+stylus/0xd002 at=870,58 pointers=1
+23:31:36.006 [INPUT] touch ACTION_UP dev=4:TouchScreen src=touchscreen+stylus/0xd002 at=744,463 pointers=1
+23:31:35.947 [INPUT] touch ACTION_DOWN dev=4:TouchScreen src=touchscreen+stylus/0xd002 at=744,463 pointers=1
+23:31:34.531 [INPUT] touch ACTION_UP dev=4:TouchScreen src=touchscreen+stylus/0xd002 at=703,169 pointers=1
+23:31:34.498 [INPUT] touch ACTION_DOWN dev=4:TouchScreen src=touchscreen+stylus/0xd002 at=703,169 pointers=1
+23:31:31.049 [LIFECYCLE] app=5768.8 onWindowFocusChanged hasFocus=true focus=none
+23:31:30.862 [LIFECYCLE] app=5768.8 onResume
+23:31:24.780 [LIFECYCLE] app=5768.8 onWindowFocusChanged hasFocus=false focus=none
+23:31:24.483 [MEDIA] snapshot buttons=false metrics=true
+23:31:24.477 [LIFECYCLE] app=5768.8 onPause
+23:31:24.469 [LIFECYCLE] app=5768.8 onUserLeaveHint
+23:31:24.301 [INPUT] touch ACTION_UP dev=4:TouchScreen src=touchscreen+stylus/0xd002 at=737,87 pointers=1
+23:31:24.292 [INPUT] touch ACTION_DOWN dev=4:TouchScreen src=touchscreen+stylus/0xd002 at=737,87 pointers=1
+23:31:22.036 [LIFECYCLE] app=5768.8 inflated deferred group buttons=true metrics=false
+23:31:21.788 [INPUT] touch ACTION_UP dev=4:TouchScreen src=touchscreen+stylus/0xd002 at=735,454 pointers=1
+23:31:21.756 [INPUT] touch ACTION_DOWN dev=4:TouchScreen src=touchscreen+stylus/0xd002 at=735,454 pointers=1
+23:30:35.469 [INPUT] /system/usr/keylayout has 175 layouts
+23:30:35.463 [INPUT] key layouts sought: [Vendor_0000_Product_0000.kl, Virtual.kl, mt63xx-accdet_Headset.kl, Vendor_05ac_Product_023c.kl, IAPHidDevice-1.kl, Vendor_0015_Product_0016.kl, Control_Buttons.kl]
+23:30:35.452 [INPUT] dev 6 "Carlife" vendor=0 product=0 kb=none src=touchscreen+stylus/0xd002 axes=[AXIS_X@touchscreen+stylus/0xd002(0.0..959.9707) AXIS_Y@touchscreen+stylus/0xd002(0.0..539.9835) AXIS_PRESSURE@touchscreen+stylus/0xd002(0.0..1.0)] keys=[none of the probed set]
+23:30:35.445 [INPUT] dev 5 "Control Buttons" vendor=15 product=16 kb=non-alphabetic src=keyboard+stylus/0x4103 keys=[BACK]
+23:30:35.439 [INPUT] dev 4 "TouchScreen" vendor=7 product=d kb=none src=touchscreen+mouse+stylus/0xf002 axes=[AXIS_X@mouse/0x2002(0.0..957.89014) AXIS_Y@mouse/0x2002(0.0..957.89014) AXIS_PRESSURE@mouse/0x2002(0.0..1.0) AXIS_X@touchscreen+stylus/0xd002(0.0..959.00104) AXIS_Y@touchscreen+stylus/0xd002(0.0..539.0019) AXIS_PRESSURE@touchscreen+stylus/0xd002(0.0..1.0)] keys=[none of the probed set]
+23:30:35.430 [INPUT] dev 3 "IAPHidDevice-1" vendor=5ac product=23c kb=non-alphabetic src=keyboard+stylus/0x4103 keys=[MEDIA_NEXT MEDIA_PREVIOUS]
+23:30:35.423 [INPUT] dev 2 "mt63xx-accdet Headset" vendor=0 product=0 kb=non-alphabetic src=keyboard/0x80000101 keys=[VOICE_ASSIST MEDIA_PLAY_PAUSE VOLUME_UP VOLUME_DOWN]
+23:30:35.414 [INPUT] dev -1 "Virtual" vendor=0 product=0 kb=alphabetic virtual src=keyboard+dpad/0x301 keys=[BACK VOICE_ASSIST MEDIA_PLAY_PAUSE MEDIA_NEXT MEDIA_PREVIOUS VOLUME_UP VOLUME_DOWN]
+23:30:35.403 [INPUT] ---- 6 input devices ----
+23:30:33.022 [MEDIA] autostart play pkg=com.spotify.music
+23:30:30.950 [HTTP] metric server listening on port 8087
+23:30:30.594 [LIFECYCLE] app=5768.7 onDestroy isFinishing=true isChangingConfigurations=false changing=none task=491
+23:30:30.548 [LIFECYCLE] app=5768.7 onStop
+23:30:30.155 [LIFECYCLE] app=5768.8 initial focus, restored buttons=false metrics=true
+23:30:30.149 [LIFECYCLE] app=5768.8 onWindowFocusChanged hasFocus=true focus=none
+23:30:30.139 [LIFECYCLE] resident service running
+23:30:30.038 [LIFECYCLE] app=5768.8 deferred startup 129ms
+23:30:30.032 [LIFECYCLE] app=5768.8 voice key service NOT enabled, physical keys the platform intercepts will not reach this app
+23:30:30.026 [LIFECYCLE] app=5768.8 voice key service enabled=false running=false accessibilityOn=false
+23:30:30.016 [LOCATION] gpsWidgetOnScreen=false listening=false -- no gps_* widget, so updates stay off
+23:30:30.009 [LOCATION] lastKnown[network]=52.29091,21.05060 alt=116m age=422s
+23:30:29.999 [LOCATION] lastKnown[gps]=52.29114,21.04996 alt=123m age=1s
+23:30:29.984 [LOCATION] servicesEnabled=true gpsProvider=true networkProvider=true
+23:30:29.977 [LOCATION] permissions fine=granted coarse=granted background=granted
+23:30:29.953 [LIFECYCLE] app=5768.8 start #9 uptime=463496ms
+23:30:29.949 [METRIC] app_starts=9 @ 23:30:29 
+23:30:29.937 [HTTP] port 8087 busy, retry 1/5 in 1000ms
+23:30:29.931 [LIFECYCLE] app=5768.8 app tasks: 2 [id=492 taskId=492 activities=1 top=pl.net.xtech.launcher.HomeActivity base=pl.net.xtech.launcher.HomeActivity] [id=-1 taskId=484 activities=0 base=pl.net.xtech.launcher.HomeActivity]
+23:30:29.896 [LIFECYCLE] app=5768.7 onWindowFocusChanged hasFocus=false focus=none
+23:30:29.637 [LIFECYCLE] app=5768.8 onResume
+23:30:29.615 [LIFECYCLE] app=5768.8 startup 404ms: clock=142 media=66 input=79 prefs=46 widgets=0 shortcuts=1 metrics=0 restore=0 seed=61 wireup=9
+23:30:29.609 [INTENT] onCreate action=android.intent.action.MAIN cat={android.intent.category.HOME} flags=0x10000100 comp=pl.net.xtech.launcher.HomeActivity extras={android.intent.extra.EXTRA_START_REASON=noMoreActivities resumeHomeActivity}
+23:30:29.601 [METRIC] app_version=2.85 (157) 
+23:30:29.596 [METRIC] voice_cmd=- 
+23:30:29.591 [METRIC] gps_cardinal=- 
+23:30:29.587 [METRIC] gps_heading=- °
+23:30:29.583 [METRIC] gps_alt=- m
+23:30:29.579 [METRIC] gps_lon=- °
+23:30:29.575 [METRIC] gps_lat=- °
+23:30:29.570 [METRIC] gps_speed=0.0 km/h
+23:30:29.566 [METRIC] power_key=- 
+23:30:29.561 [METRIC] gesture=- 
+23:30:29.557 [METRIC] touch_count=0 
+23:30:29.553 [METRIC] touch_y=0 px
+23:30:29.549 [METRIC] touch_x=0 px
+23:30:29.544 [METRIC] last_key=- 
+23:30:29.215 [LIFECYCLE] app=5768.8 onCreate fresh=true action=android.intent.action.MAIN flags=0x10000100 task=492 taskRoot=true
+23:30:29.132 [MEDIA] snapshot buttons=false metrics=true
+23:30:29.126 [LIFECYCLE] app=5768.7 onPause
+23:30:28.010 [LIFECYCLE] app=5768.7 inflated deferred group buttons=true metrics=false
+23:30:27.765 [INPUT] touch ACTION_UP dev=4:TouchScreen src=touchscreen+stylus/0xd002 at=536,435 pointers=1
+23:30:27.742 [INPUT] touch ACTION_DOWN dev=4:TouchScreen src=touchscreen+stylus/0xd002 at=536,435 pointers=1
+23:30:24.156 [INPUT] /system/usr/keylayout has 175 layouts
+23:30:24.149 [INPUT] key layouts sought: [Vendor_0000_Product_0000.kl, Virtual.kl, mt63xx-accdet_Headset.kl, Vendor_05ac_Product_023c.kl, IAPHidDevice-1.kl, Vendor_0015_Product_0016.kl, Control_Buttons.kl]
+23:30:24.137 [INPUT] dev 6 "Carlife" vendor=0 product=0 kb=none src=touchscreen+stylus/0xd002 axes=[AXIS_X@touchscreen+stylus/0xd002(0.0..959.9707) AXIS_Y@touchscreen+stylus/0xd002(0.0..539.9835) AXIS_PRESSURE@touchscreen+stylus/0xd002(0.0..1.0)] keys=[none of the probed set]
+23:30:24.128 [INPUT] dev 5 "Control Buttons" vendor=15 product=16 kb=non-alphabetic src=keyboard+stylus/0x4103 keys=[BACK]
+23:30:24.121 [INPUT] dev 4 "TouchScreen" vendor=7 product=d kb=none src=touchscreen+mouse+stylus/0xf002 axes=[AXIS_X@mouse/0x2002(0.0..957.89014) AXIS_Y@mouse/0x2002(0.0..957.89014) AXIS_PRESSURE@mouse/0x2002(0.0..1.0) AXIS_X@touchscreen+stylus/0xd002(0.0..959.00104) AXIS_Y@touchscreen+stylus/0xd002(0.0..539.0019) AXIS_PRESSURE@touchscreen+stylus/0xd002(0.0..1.0)] keys=[none of the probed set]
+23:30:24.109 [INPUT] dev 3 "IAPHidDevice-1" vendor=5ac product=23c kb=non-alphabetic src=keyboard+stylus/0x4103 keys=[MEDIA_NEXT MEDIA_PREVIOUS]
+23:30:24.102 [INPUT] dev 2 "mt63xx-accdet Headset" vendor=0 product=0 kb=non-alphabetic src=keyboard/0x80000101 keys=[VOICE_ASSIST MEDIA_PLAY_PAUSE VOLUME_UP VOLUME_DOWN]
+23:30:24.093 [INPUT] dev -1 "Virtual" vendor=0 product=0 kb=alphabetic virtual src=keyboard+dpad/0x301 keys=[BACK VOICE_ASSIST MEDIA_PLAY_PAUSE MEDIA_NEXT MEDIA_PREVIOUS VOLUME_UP VOLUME_DOWN]
+23:30:24.084 [INPUT] ---- 6 input devices ----
+23:30:21.631 [MEDIA] autostart play pkg=com.spotify.music
+23:30:19.563 [HTTP] metric server listening on port 8087
+23:30:19.170 [LIFECYCLE] app=5768.6 onDestroy isFinishing=true isChangingConfigurations=false changing=none task=490
+23:30:19.133 [LIFECYCLE] app=5768.6 onStop
+23:30:18.741 [LIFECYCLE] app=5768.7 initial focus, restored buttons=false metrics=true
+23:30:18.736 [LIFECYCLE] app=5768.7 onWindowFocusChanged hasFocus=true focus=none
+23:30:18.729 [LIFECYCLE] resident service running
+23:30:18.644 [LIFECYCLE] app=5768.7 deferred startup 136ms
+23:30:18.640 [LIFECYCLE] app=5768.7 voice key service NOT enabled, physical keys the platform intercepts will not reach this app
+23:30:18.635 [LIFECYCLE] app=5768.7 voice key service enabled=false running=false accessibilityOn=false
+23:30:18.625 [LOCATION] gpsWidgetOnScreen=false listening=false -- no gps_* widget, so updates stay off
+23:30:18.619 [LOCATION] lastKnown[network]=52.29091,21.05060 alt=116m age=411s
+23:30:18.605 [LOCATION] lastKnown[gps]=52.29114,21.05002 alt=122m age=0s
+23:30:18.596 [LOCATION] servicesEnabled=true gpsProvider=true networkProvider=true
+23:30:18.588 [LOCATION] permissions fine=granted coarse=granted background=granted
+23:30:18.565 [LIFECYCLE] app=5768.7 start #8 uptime=452109ms
+23:30:18.561 [METRIC] app_starts=8 @ 23:30:18 
+23:30:18.546 [HTTP] port 8087 busy, retry 1/5 in 1000ms
+23:30:18.534 [LIFECYCLE] app=5768.7 app tasks: 2 [id=491 taskId=491 activities=1 top=pl.net.xtech.launcher.HomeActivity base=pl.net.xtech.launcher.HomeActivity] [id=-1 taskId=484 activities=0 base=pl.net.xtech.launcher.HomeActivity]
+23:30:18.312 [LIFECYCLE] app=5768.6 onWindowFocusChanged hasFocus=false focus=none
+23:30:18.227 [LIFECYCLE] app=5768.7 onResume
+23:30:18.203 [LIFECYCLE] app=5768.7 startup 425ms: clock=164 media=65 input=80 prefs=47 widgets=0 shortcuts=0 metrics=0 restore=0 seed=60 wireup=9
+23:30:18.198 [INTENT] onCreate action=android.intent.action.MAIN cat={android.intent.category.HOME} flags=0x10000100 comp=pl.net.xtech.launcher.HomeActivity extras={android.intent.extra.EXTRA_START_REASON=noMoreActivities resumeHomeActivity}
+23:30:18.189 [METRIC] app_version=2.85 (157) 
+23:30:18.185 [METRIC] voice_cmd=- 
+23:30:18.181 [METRIC] gps_cardinal=- 
+23:30:18.176 [METRIC] gps_heading=- °
+23:30:18.172 [METRIC] gps_alt=- m
+23:30:18.168 [METRIC] gps_lon=- °
+23:30:18.163 [METRIC] gps_lat=- °
+23:30:18.159 [METRIC] gps_speed=0.0 km/h
+23:30:18.155 [METRIC] power_key=- 
+23:30:18.151 [METRIC] gesture=- 
+23:30:18.146 [METRIC] touch_count=0 
+23:30:18.142 [METRIC] touch_y=0 px
+23:30:18.138 [METRIC] touch_x=0 px
+23:30:18.134 [METRIC] last_key=- 
+23:30:17.783 [LIFECYCLE] app=5768.7 onCreate fresh=true action=android.intent.action.MAIN flags=0x10000100 task=491 taskRoot=true
+23:30:17.696 [MEDIA] snapshot buttons=false metrics=true
+23:30:17.688 [LIFECYCLE] app=5768.6 onPause
+23:29:55.935 [INPUT] touch ACTION_UP dev=4:TouchScreen src=touchscreen+stylus/0xd002 at=733,419 pointers=1
+23:29:55.879 [INPUT] touch ACTION_DOWN dev=4:TouchScreen src=touchscreen+stylus/0xd002 at=733,419 pointers=1
+23:29:53.832 [LIFECYCLE] app=5768.6 onWindowFocusChanged hasFocus=true focus=none
+23:27:59.872 [LIFECYCLE] app=5768.6 onWindowFocusChanged hasFocus=false focus=none
+23:27:59.407 [INPUT] touch ACTION_UP dev=4:TouchScreen src=touchscreen+stylus/0xd002 at=863,66 pointers=1
+23:27:59.328 [INPUT] touch ACTION_DOWN dev=4:TouchScreen src=touchscreen+stylus/0xd002 at=863,66 pointers=1
+23:27:55.479 [LIFECYCLE] app=5768.6 inflated deferred group buttons=true metrics=false
+23:27:55.227 [INPUT] touch ACTION_UP dev=4:TouchScreen src=touchscreen+stylus/0xd002 at=601,458 pointers=1
+23:27:55.214 [INPUT] touch ACTION_DOWN dev=4:TouchScreen src=touchscreen+stylus/0xd002 at=601,458 pointers=1
+23:27:51.865 [INPUT] /system/usr/keylayout has 175 layouts
+23:27:51.859 [INPUT] key layouts sought: [Vendor_0000_Product_0000.kl, Virtual.kl, mt63xx-accdet_Headset.kl, Vendor_05ac_Product_023c.kl, IAPHidDevice-1.kl, Vendor_0015_Product_0016.kl, Control_Buttons.kl]
+23:27:51.849 [INPUT] dev 6 "Carlife" vendor=0 product=0 kb=none src=touchscreen+stylus/0xd002 axes=[AXIS_X@touchscreen+stylus/0xd002(0.0..959.9707) AXIS_Y@touchscreen+stylus/0xd002(0.0..539.9835) AXIS_PRESSURE@touchscreen+stylus/0xd002(0.0..1.0)] keys=[none of the probed set]
+23:27:51.842 [INPUT] dev 5 "Control Buttons" vendor=15 product=16 kb=non-alphabetic src=keyboard+stylus/0x4103 keys=[BACK]
+23:27:51.835 [INPUT] dev 4 "TouchScreen" vendor=7 product=d kb=none src=touchscreen+mouse+stylus/0xf002 axes=[AXIS_X@mouse/0x2002(0.0..957.89014) AXIS_Y@mouse/0x2002(0.0..957.89014) AXIS_PRESSURE@mouse/0x2002(0.0..1.0) AXIS_X@touchscreen+stylus/0xd002(0.0..959.00104) AXIS_Y@touchscreen+stylus/0xd002(0.0..539.0019) AXIS_PRESSURE@touchscreen+stylus/0xd002(0.0..1.0)] keys=[none of the probed set]
+23:27:51.825 [INPUT] dev 3 "IAPHidDevice-1" vendor=5ac product=23c kb=non-alphabetic src=keyboard+stylus/0x4103 keys=[MEDIA_NEXT MEDIA_PREVIOUS]
+23:27:51.818 [INPUT] dev 2 "mt63xx-accdet Headset" vendor=0 product=0 kb=non-alphabetic src=keyboard/0x80000101 keys=[VOICE_ASSIST MEDIA_PLAY_PAUSE VOLUME_UP VOLUME_DOWN]
+23:27:51.810 [INPUT] dev -1 "Virtual" vendor=0 product=0 kb=alphabetic virtual src=keyboard+dpad/0x301 keys=[BACK VOICE_ASSIST MEDIA_PLAY_PAUSE MEDIA_NEXT MEDIA_PREVIOUS VOLUME_UP VOLUME_DOWN]
+23:27:51.802 [INPUT] ---- 6 input devices ----
+23:27:49.572 [MEDIA] autostart play pkg=com.spotify.music
+23:27:47.517 [HTTP] metric server listening on port 8087
+23:27:47.035 [LIFECYCLE] app=5768.5 onDestroy isFinishing=true isChangingConfigurations=false changing=none task=489
+23:27:47.000 [LIFECYCLE] app=5768.5 onStop
+23:27:46.684 [LIFECYCLE] app=5768.6 initial focus, restored buttons=false metrics=true
+23:27:46.679 [LIFECYCLE] app=5768.6 onWindowFocusChanged hasFocus=true focus=none
+23:27:46.672 [LIFECYCLE] resident service running
+23:27:46.588 [LIFECYCLE] app=5768.6 deferred startup 119ms
+23:27:46.583 [LIFECYCLE] app=5768.6 voice key service NOT enabled, physical keys the platform intercepts will not reach this app
+23:27:46.577 [LIFECYCLE] app=5768.6 voice key service enabled=false running=false accessibilityOn=false
+23:27:46.568 [LOCATION] gpsWidgetOnScreen=false listening=false -- no gps_* widget, so updates stay off
+23:27:46.563 [LOCATION] lastKnown[network]=52.29091,21.05060 alt=116m age=259s
+23:27:46.555 [LOCATION] lastKnown[gps]=52.29109,21.05007 alt=123m age=0s
+23:27:46.547 [LOCATION] servicesEnabled=true gpsProvider=true networkProvider=true
+23:27:46.540 [LOCATION] permissions fine=granted coarse=granted background=granted
+23:27:46.520 [LIFECYCLE] app=5768.6 start #7 uptime=300062ms
+23:27:46.515 [METRIC] app_starts=7 @ 23:27:46 
+23:27:46.504 [HTTP] port 8087 busy, retry 1/5 in 1000ms
+23:27:46.497 [LIFECYCLE] app=5768.6 app tasks: 2 [id=490 taskId=490 activities=1 top=pl.net.xtech.launcher.HomeActivity base=pl.net.xtech.launcher.HomeActivity] [id=-1 taskId=484 activities=0 base=pl.net.xtech.launcher.HomeActivity]
+23:27:46.242 [LIFECYCLE] app=5768.5 onWindowFocusChanged hasFocus=false focus=none
+23:27:46.151 [LIFECYCLE] app=5768.6 onResume
+23:27:46.123 [LIFECYCLE] app=5768.6 startup 414ms: clock=149 media=66 input=77 prefs=47 widgets=1 shortcuts=0 metrics=0 restore=0 seed=64 wireup=10
+23:27:46.117 [INTENT] onCreate action=android.intent.action.MAIN cat={android.intent.category.HOME} flags=0x10000100 comp=pl.net.xtech.launcher.HomeActivity extras={android.intent.extra.EXTRA_START_REASON=noMoreActivities resumeHomeActivity}
+23:27:46.108 [METRIC] app_version=2.85 (157) 
+23:27:46.103 [METRIC] voice_cmd=- 
+23:27:46.099 [METRIC] gps_cardinal=- 
+23:27:46.094 [METRIC] gps_heading=- °
+23:27:46.089 [METRIC] gps_alt=- m
+23:27:46.085 [METRIC] gps_lon=- °
+23:27:46.081 [METRIC] gps_lat=- °
+23:27:46.076 [METRIC] gps_speed=0.0 km/h
+23:27:46.071 [METRIC] power_key=- 
+23:27:46.066 [METRIC] gesture=- 
+23:27:46.062 [METRIC] touch_count=0 
+23:27:46.057 [METRIC] touch_y=0 px
+23:27:46.053 [METRIC] touch_x=0 px
+23:27:46.048 [METRIC] last_key=- 
+23:27:45.713 [LIFECYCLE] app=5768.6 onCreate fresh=true action=android.intent.action.MAIN flags=0x10000100 task=490 taskRoot=true
+23:27:45.628 [MEDIA] snapshot buttons=false metrics=true
+23:27:45.620 [LIFECYCLE] app=5768.5 onPause
+23:27:40.662 [LIFECYCLE] app=5768.5 onWindowFocusChanged hasFocus=true focus=none

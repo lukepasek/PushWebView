@@ -13,7 +13,6 @@
     <string name="menu_add_widget">Add Widget</string>
     <string name="menu_add_shortcut">Add Shortcut</string>
     <string name="menu_add_metric">Add Metric</string>
-    <string name="menu_auto_align">Auto Align</string>
     <string name="menu_align_row">Align Rows</string>
     <string name="align_left">Left</string>
     <string name="align_center">Center</string>
@@ -21,6 +20,16 @@
     <string name="no_metrics_available">No metrics received yet</string>
     <string name="all_metrics_title">All Metrics</string>
     <string name="event_log_title">Event Log</string>
+    <string name="copy_log">Copy to Clipboard</string>
+    <string name="copy_log_done">%1$d lines copied</string>
+    <string name="logcat_subject">RV Dash Launcher log</string>
+    <string name="logcat_share">Share log</string>
+    <string name="logcat_copied">Log copied (%1$d lines)</string>
+    <string name="logcat_no_share_target">Nothing installed to share text with</string>
+    <string name="logcat_files_saved">Sending %1$d log files to Drive</string>
+    <string name="logcat_write_failed">Could not write the log files</string>
+    <string name="resident_notification">RV Dash Launcher is running</string>
+    <string name="resident_channel">Launcher</string>
 
     <!-- Settings -->
     <string name="section_background">Background Image</string>
@@ -57,6 +66,8 @@
     <string name="button_size_example">e.g. 72</string>
     <string name="metric_background">Metric Background</string>
     <string name="button_background">Button Background</string>
+    <string name="button_label">Button Text</string>
+    <string name="mouse_sensitivity_hint">Touchpad to dpad sensitivity</string>
     <string name="autohide_buttons">Auto-hide Buttons</string>
     <string name="autohide_metrics">Auto-hide Metrics</string>
     <string name="editing_unlocked">Editing unlocked</string>
@@ -95,4 +106,51 @@
     <string name="set_default_launcher">Set Default Launcher</string>
     <string name="open_android_settings">Open Android Settings</string>
     <string name="voice_key_service_desc">Intercepts the voice assistant key to open the in-app voice overlay</string>
+    <!-- BLE serial metric source -->
+    <string name="section_ble">BLE Metric Source</string>
+    <string name="ble_open_source">BLE Data Source</string>
+    <string name="ble_source_title">BLE Data Source</string>
+    <string name="ble_scan_title">Pair BLE Device</string>
+    <string name="ble_mapping_title">Field Mapping</string>
+    <string name="ble_enable">Enable BLE source</string>
+    <string name="ble_pick_device">Scan and pair a device</string>
+    <string name="ble_forget_device">Forget device</string>
+    <string name="ble_no_device">No device selected</string>
+    <string name="ble_device_fmt">Device: %1$s (%2$s)</string>
+    <string name="ble_characteristics">Characteristics</string>
+    <string name="ble_use_nordic">Use Nordic UART (NUS)</string>
+    <string name="ble_service_uuid">Service UUID</string>
+    <string name="ble_notify_uuid">Notify characteristic UUID</string>
+    <string name="ble_write_uuid">Write characteristic UUID (optional)</string>
+    <string name="ble_bad_uuid">Not a valid UUID</string>
+    <string name="ble_apply">Apply and reconnect</string>
+    <string name="ble_applied">BLE source updated</string>
+    <string name="ble_status">Status</string>
+    <string name="ble_status_fmt">%1$s
+%2$s</string>
+    <string name="ble_last_line_fmt">Last frame: %1$s</string>
+    <string name="ble_no_data">No data received yet</string>
+    <string name="ble_edit_mapping">Edit field mapping</string>
+    <string name="ble_scan_hint">Scanning finds nearby BLE peripherals. Tap one to use it as the metric source.</string>
+    <string name="ble_scan_start">Start scan</string>
+    <string name="ble_scan_stop">Stop scan</string>
+    <string name="ble_scanning">Scanning…</string>
+    <string name="ble_scan_done">Scan finished</string>
+    <string name="ble_selected">Selected %1$s</string>
+    <string name="ble_perm_denied">Bluetooth permission denied, cannot scan</string>
+    <string name="ble_unsupported">This device has no BLE support</string>
+    <string name="ble_off">Bluetooth is switched off</string>
+    <string name="ble_mapping_add">Add mapping</string>
+    <string name="ble_mapping_edit">Edit mapping</string>
+    <string name="ble_mapping_delete">Delete mapping</string>
+    <string name="ble_mapping_empty">No mappings. Incoming lines are read as metric JSON directly (id, name, value, unit).</string>
+    <string name="ble_mapping_count">%1$d mapping(s). Long press a row to delete.</string>
+    <string name="ble_map_source">JSON field (dotted path, e.g. tank.fresh)</string>
+    <string name="ble_map_id">Metric id</string>
+    <string name="ble_map_name">Display name</string>
+    <string name="ble_map_unit">Unit</string>
+    <string name="ble_map_scale">Scale (multiply)</string>
+    <string name="ble_map_offset">Offset (add)</string>
+    <string name="ble_map_decimals">Decimal places (-1 for as received)</string>
+    <string name="ble_map_incomplete">A JSON field and a metric id are both required.</string>
 </resources>

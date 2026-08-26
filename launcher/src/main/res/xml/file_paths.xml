@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    The only directory this app ever exposes. Cache rather than files/ so that a log the
+    system reclaims under pressure costs nothing: the exported copies are disposable, the
+    live event log lives in files/ and is written separately.
+-->
+<paths>
+    <cache-path name="logs" path="logs/" />
+</paths>

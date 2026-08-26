@@ -1,0 +1,7 @@
+pl.net.xtech.rvdashlauncher 2.85 (157) | Android 14 (API 34) | alps k62v1_64_bsp | pid 5768
+
+-- logcat, newest 4 lines --
+--------- beginning of main
+08-21 23:43:50.989  5768  5876 E OpenGLRenderer: Unable to match the desired swap behavior.
+08-21 23:43:55.273  5768  5781 I .rvdashlauncher: NativeAlloc concurrent copying GC freed 38103(1345KB) AllocSpace objects, 8(416KB) LOS objects, 49% free, 5780KB/11MB, paused 120us,67us total 126.113ms
+08-21 23:43:55.293  5768  5783 W System  : A resource failed to call close. 

@@ -1,7 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!--
+    canRequestFilterKeyEvents asks for the capability and is what the user consents to;
+    accessibilityFlags is what actually turns delivery on. Without flagRequestFilterKeyEvents
+    the service binds, runs, and never sees a single key event, which is not distinguishable
+    from the service being switched off.
+-->
 <accessibility-service xmlns:android="http://schemas.android.com/apk/res/android"
     android:accessibilityEventTypes="typeAllMask"
     android:accessibilityFeedbackType="feedbackGeneric"
+    android:accessibilityFlags="flagRequestFilterKeyEvents"
     android:canRequestFilterKeyEvents="true"
     android:notificationTimeout="100"
     android:description="@string/voice_key_service_desc" />

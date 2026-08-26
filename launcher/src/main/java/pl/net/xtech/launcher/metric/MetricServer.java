@@ -29,6 +29,30 @@ public class MetricServer extends NanoHTTPD {
         return metrics;
     }
 
+    /**
+     * Files a metric that arrived from somewhere other than HTTP.
+     *
+     * The BLE serial source comes in here rather than posting to the socket, which would mean
+     * the device's own data taking a round trip through the loopback interface to reach the
+     * process that produced it. Everything downstream is unchanged: the metric lands in the
+     * same map, so the GET response and the add-metric picker see it, and the same listener
+     * fires, so it is marshalled to the main thread and painted by the same code path.
+     *
+     * Safe to call from any thread. The listener is invoked outside the lock: it hops to the
+     * main thread, and holding a lock across that is how a GATT callback thread ends up
+     * waiting on the UI.
+     */
+    public void ingest(Metric metric) {
+        if (metric == null || metric.id == null) return;
+        synchronized (metrics) {
+            metrics.put(metric.id, metric);
+        }
+        OnMetricReceivedListener l = listener;
+        if (l != null) {
+            l.onMetricReceived(metric);
+        }
+    }
+
     @Override
     public Response serve(IHTTPSession session) {
         if (session.getMethod() == Method.POST) {
